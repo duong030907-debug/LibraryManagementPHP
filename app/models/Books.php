@@ -16,7 +16,9 @@ class Books extends Model
         array $categoryIds
     ): void {
         $connection = self::$connection;
-        $connection->begin_transaction();
+        if (!$connection->begin_transaction()) {
+            throw new RuntimeException($connection->error);
+        }
 
         try {
             $book = $connection->prepare('SELECT id FROM books WHERE id = ? FOR UPDATE');
@@ -34,26 +36,34 @@ class Books extends Model
                  WHERE id = ?'
             );
             $update->bind_param('ssssissi', $isbn, $title, $author, $publisher, $publishYear, $description, $imagePath, $id);
-            $update->execute();
+            if (!$update->execute()) {
+                throw new RuntimeException($update->error);
+            }
 
             $removeCategories = $connection->prepare('DELETE FROM book_categories WHERE book_id = ?');
             $removeCategories->bind_param('i', $id);
-            $removeCategories->execute();
+            if (!$removeCategories->execute()) {
+                throw new RuntimeException($removeCategories->error);
+            }
 
             $addCategory = $connection->prepare('INSERT INTO book_categories (book_id, category_id) VALUES (?, ?)');
             $addCategory->bind_param('ii', $id, $categoryId);
             foreach (array_unique($categoryIds) as $categoryId) {
-                $addCategory->execute();
+                if (!$addCategory->execute()) {
+                    throw new RuntimeException($addCategory->error);
+                }
             }
 
-            $connection->commit();
+            if (!$connection->commit()) {
+                throw new RuntimeException($connection->error);
+            }
         } catch (Throwable $error) {
             $connection->rollback();
             throw $error;
         }
     }
 
-    private function allBookWithCategories(mysqli_result $result): array
+    private function allBookWithCategories(mysqli_result $result)
     {
 
     }
