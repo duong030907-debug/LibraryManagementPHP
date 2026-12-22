@@ -1,10 +1,14 @@
 <?php
-// Expects $book: id, title, author, categories, publisher, description, available, total.
+// Expects a catalog row from Books::all() and a $modalId.
 $title = htmlspecialchars($book['title'], ENT_QUOTES, 'UTF-8');
 $author = htmlspecialchars($book['author'], ENT_QUOTES, 'UTF-8');
-$categoryIds = implode(' ', array_column($book['categories'], 'id'));
+$categoryIds = htmlspecialchars(implode(' ', array_column($book['categories'], 'id')), ENT_QUOTES, 'UTF-8');
 $categoryNames = htmlspecialchars(implode(', ', array_column($book['categories'], 'name')), ENT_QUOTES, 'UTF-8');
-$publisher = htmlspecialchars($book['publisher'] ?? '', ENT_QUOTES, 'UTF-8');
+$publication = htmlspecialchars(implode(' · ', array_filter([
+    $book['publisher'] ?? '',
+    $book['publish_year'] ?? '',
+    $book['cover_type'] ?? '',
+])), ENT_QUOTES, 'UTF-8');
 $description = htmlspecialchars($book['description'] ?? '', ENT_QUOTES, 'UTF-8');
 $availableCopies = (int) $book['available'];
 $totalCopies = (int) $book['total'];
@@ -15,9 +19,7 @@ $totalCopies = (int) $book['total'];
       <div class="ratio ratio-1x1">
         <div class="d-flex flex-column align-items-center justify-content-center">
           <p class="small text-uppercase mb-3" data-cover-meta><?= $author ?></p>
-          <p class="fs-4 fw-semibold lh-sm mb-2" data-cover-title><?= $title ?></p>
-          <p class="small text-uppercase mb-0" data-cover-meta><?= $categoryNames ?></p>
-          <p class="small mb-0 mt-3" data-cover-meta><?= $publisher ?></p>
+          <p class="fs-4 fw-semibold lh-sm text-break mb-0" data-cover-title><?= $title ?></p>
         </div>
       </div>
     </div>
@@ -30,9 +32,14 @@ $totalCopies = (int) $book['total'];
           <span class="badge bg-primary-subtle text-primary-emphasis">Chưa phân loại</span>
         <?php endif; ?>
       </div>
-      <h2 class="h6 fw-bold card-title"><?= $title ?></h2>
-      <p class="small text-body-secondary mb-3"><i class="bi bi-person me-1" aria-hidden="true"></i><?= $author ?></p>
-      <p class="card-text small text-body-secondary mb-3"><?= $description ?></p>
+      <h2 class="h6 fw-bold card-title text-break"><?= $title ?></h2>
+      <p class="small text-body-secondary mb-2"><i class="bi bi-person me-1" aria-hidden="true"></i><?= $author ?></p>
+      <?php if ($publication !== ''): ?>
+        <p class="small text-body-secondary mb-2"><?= $publication ?></p>
+      <?php endif; ?>
+      <?php if ($description !== ''): ?>
+        <p class="card-text small text-body-secondary mb-3"><?= $description ?></p>
+      <?php endif; ?>
       <div class="border-top pt-3 mt-auto d-flex flex-wrap align-items-center justify-content-between gap-2">
         <span class="small <?= $availableCopies > 0 ? 'text-success' : 'text-danger' ?>"><i class="bi bi-circle-fill me-1" aria-hidden="true"></i><?= $availableCopies > 0 ? "Còn $availableCopies/$totalCopies bản" : "Hết sách" ?></span>
         <div class="d-flex flex-wrap gap-2">

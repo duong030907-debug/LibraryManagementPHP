@@ -2,17 +2,36 @@
 
 require_once __DIR__ . '/../../config/database.php';
 
-abstract class Model
-{
-    protected static mysqli $connection;
 
-    public function __construct()
-    {
-        if (!isset(self::$connection)) {
-            mysqli_report(MYSQLI_REPORT_ERROR | MYSQLI_REPORT_STRICT);
-            $connection = new mysqli(DB_HOST, DB_USER, DB_PASSWORD, DB_NAME, DB_PORT);
-            $connection->set_charset(DB_CHARSET);
-            self::$connection = $connection;
+class Model{
+    protected $table;
+    protected static $connection;
+    public function __construct(){
+        if(!self::$connection) {
+            self::$connection= new mysqli(DB_HOST, DB_USER, DB_PASSWORD, DB_NAME, DB_PORT);
+            self::$connection->set_charset(DB_CHARSET);
         }
+        // return self::$connection;
     }
+
+    public function all()
+    {
+
+    $sql = self::$connection->prepare("SELECT * FROM `{$this-> table}`");
+
+    $sql->execute();
+
+    return $sql->get_result()->fetch_all(MYSQLI_ASSOC);
+    }
+
+    public function find($id)
+    {
+    $sql = self::$connection->prepare(
+        "SELECT * FROM `{$this->table}` WHERE id = ?"
+    );
+    $sql->bind_param("s", $id);
+    $sql->execute();
+
+    return $sql->get_result()->fetch_assoc(); 
+}
 }

@@ -148,21 +148,180 @@ CREATE TABLE IF NOT EXISTS `feedback` (
     PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 
+-- Demo data for local development.
+START TRANSACTION;
+
 INSERT INTO `roles` (`name`) VALUES ('ADMIN'), ('LIBRARIAN'), ('STUDENT')
 ON DUPLICATE KEY UPDATE `id` = `roles`.`id`;
 
--- Keep the existing public catalog example available after a fresh import.
-INSERT INTO `categories` (`name`) VALUES ('Kỹ năng')
+-- Demo account password: DemoLibrary2026!
+INSERT INTO `users` (`role_id`, `username`, `password_hash`, `full_name`, `email`, `active`)
+SELECT `roles`.`id`, demo.username, demo.password_hash, demo.full_name, demo.email, demo.active
+FROM (
+    SELECT 'ADMIN' AS role_name, 'demo_admin' AS username,
+        '$2y$10$wkmqozw1O/SrC5o4OwED0OFkLrHqTKf8tt4Hf7NjAirwK3FA9DLim' AS password_hash,
+        'Phạm Gia Bảo' AS full_name, 'demo.admin@example.com' AS email, TRUE AS active
+    UNION ALL SELECT 'LIBRARIAN', 'demo_thuthu',
+        '$2y$10$iY9hrrqVq.tE319S.MIUGuuQFLx2yFI9Uj77SWDlJQKIMwvGvLQeS',
+        'Lê Thu Hà', 'demo.thuthu@example.com', TRUE
+    UNION ALL SELECT 'STUDENT', 'demo_minhanh',
+        '$2y$10$q21Q/YWewy48bn9oEVa.5OSuNH49uLubxAmY6jU8nhvCpnuucEhgu',
+        'Nguyễn Minh Anh', 'demo.minhanh@example.com', TRUE
+    UNION ALL SELECT 'STUDENT', 'demo_hoangnam',
+        '$2y$10$Wybqsdlki4BsulWXK415F.Y.sFVdHD8CT71VjhJfEOZKR/mLzT1Vm',
+        'Trần Hoàng Nam', 'demo.hoangnam@example.com', FALSE
+) AS demo
+JOIN `roles` ON `roles`.`name` = demo.role_name
+ON DUPLICATE KEY UPDATE `id` = `users`.`id`;
+
+INSERT INTO `categories` (`name`)
+VALUES ('Kỹ năng'), ('Lập trình'), ('Công nghệ'), ('Văn học'), ('Khoa học'), ('Lịch sử')
 ON DUPLICATE KEY UPDATE `id` = `categories`.`id`;
 
-INSERT INTO `books` (`isbn`, `title`, `author`, `publisher`,
-    `description`, `total_copies`, `available_copies`)
-VALUES ('9780671027032', 'How to Win Friends and Influence People',
-    'Dale Carnegie', 'Pocket Books', 'Những nguyên tắc giao tiếp và xây dựng quan hệ.', 8, 8)
+INSERT INTO `books` (`isbn`, `title`, `author`, `publisher`, `publish_year`,
+    `description`, `cover_type`, `total_copies`, `available_copies`)
+VALUES
+    ('9780671027032', 'How to Win Friends and Influence People', 'Dale Carnegie',
+        'Pocket Books', 1998, 'Những nguyên tắc giao tiếp và xây dựng quan hệ.', 'Bìa mềm', 8, 8),
+    ('9780132350884', 'Clean Code', 'Robert C. Martin',
+        'Prentice Hall', 2008, 'Các nguyên tắc viết mã nguồn dễ bảo trì.', 'Bìa mềm', 5, 5),
+    ('9780134685991', 'Effective Java', 'Joshua Bloch',
+        'Addison-Wesley', 2018, 'Hướng dẫn lập trình Java hiệu quả.', 'Bìa mềm', 3, 3),
+    ('9780201616224', 'The Pragmatic Programmer', 'Andrew Hunt và David Thomas',
+        'Addison-Wesley', 1999, 'Kinh nghiệm thực hành dành cho người phát triển phần mềm.', 'Bìa mềm', 4, 4),
+    ('9780156012195', 'The Little Prince', 'Antoine de Saint-Exupéry',
+        'Mariner Books', 2000, 'Một câu chuyện về tình bạn, trách nhiệm và cách nhìn thế giới.', 'Bìa mềm', 6, 6),
+    ('9780345539434', 'Cosmos', 'Carl Sagan',
+        'Ballantine Books', 2013, 'Hành trình khám phá vũ trụ và lịch sử khoa học.', 'Bìa mềm', 4, 4),
+    ('9780062316110', 'Sapiens: A Brief History of Humankind', 'Yuval Noah Harari',
+        'Harper', 2015, 'Khái lược lịch sử loài người và các bước ngoặt của xã hội.', 'Bìa cứng', 3, 3)
 ON DUPLICATE KEY UPDATE `id` = `books`.`id`;
 
 INSERT INTO `book_categories` (`book_id`, `category_id`)
 SELECT `books`.`id`, `categories`.`id`
-FROM `books` CROSS JOIN `categories`
-WHERE `books`.`isbn` = '9780671027032' AND `categories`.`name` = 'Kỹ năng'
+FROM (
+    SELECT '9780671027032' AS isbn, 'Kỹ năng' AS category_name
+    UNION ALL SELECT '9780132350884', 'Lập trình'
+    UNION ALL SELECT '9780134685991', 'Lập trình'
+    UNION ALL SELECT '9780201616224', 'Lập trình'
+    UNION ALL SELECT '9780201616224', 'Công nghệ'
+    UNION ALL SELECT '9780156012195', 'Văn học'
+    UNION ALL SELECT '9780345539434', 'Khoa học'
+    UNION ALL SELECT '9780062316110', 'Lịch sử'
+) AS demo
+JOIN `books` ON `books`.`isbn` = demo.isbn
+JOIN `categories` ON `categories`.`name` = demo.category_name
 ON DUPLICATE KEY UPDATE `book_id` = `book_categories`.`book_id`;
+
+-- Dates are relative to account creation so the initial demo has both current and overdue loans.
+-- Reserve only the copies checked out by this import; a pending request does not use a copy.
+INSERT INTO `borrow_records` (`user_id`, `book_id`, `borrow_date`, `due_date`,
+    `status`, `notes`, `return_code`)
+SELECT u.id, b.id, DATE_SUB(DATE(u.created_at), INTERVAL demo.days_ago DAY),
+    DATE_ADD(DATE(u.created_at), INTERVAL demo.due_offset DAY),
+    'ACTIVE', demo.notes, demo.return_code
+FROM (
+    SELECT 'demo_thuthu' AS username, 7 AS days_ago, 7 AS due_offset,
+        'Đang trong thời hạn mượn.' AS notes, '62041' AS return_code
+    UNION ALL SELECT 'demo_minhanh', 17, -3, 'Khoản mượn quá hạn.', '62042'
+) AS demo
+JOIN `users` AS u ON u.username = demo.username
+JOIN `books` AS b ON b.isbn = '9780132350884'
+WHERE u.active AND u.deleted_at IS NULL AND b.deleted_at IS NULL AND b.available_copies >= 2
+    AND NOT EXISTS (
+        SELECT 1 FROM `borrow_records` AS previous
+        WHERE previous.user_id = u.id AND previous.book_id = b.id
+            AND (previous.open_book_id = b.id
+                OR previous.borrow_date = DATE_SUB(DATE(u.created_at), INTERVAL demo.days_ago DAY))
+    );
+
+SET @demo_checked_out = ROW_COUNT();
+UPDATE `books`
+SET `available_copies` = `available_copies` - @demo_checked_out
+WHERE `isbn` = '9780132350884' AND @demo_checked_out > 0;
+
+INSERT INTO `borrow_records` (`user_id`, `book_id`, `borrow_date`, `due_date`, `return_date`,
+    `status`, `notes`, `fine_amount`, `fine_paid`, `pickup_code`)
+SELECT u.id, b.id, DATE_SUB(DATE(u.created_at), INTERVAL demo.days_ago DAY),
+    DATE_ADD(DATE(u.created_at), INTERVAL demo.due_offset DAY),
+    DATE_ADD(DATE(u.created_at), INTERVAL demo.return_offset DAY),
+    demo.status, demo.notes, demo.fine, demo.paid, demo.pickup_code
+FROM (
+    SELECT 'demo_minhanh' AS username, '9780671027032' AS isbn, 0 AS days_ago,
+        CAST(NULL AS SIGNED) AS due_offset, CAST(NULL AS SIGNED) AS return_offset,
+        'PENDING' AS status, 'Nhận tại quầy thư viện.' AS notes,
+        0.00 AS fine, FALSE AS paid, '51021' AS pickup_code
+    UNION ALL SELECT 'demo_minhanh', '9780134685991', 32, -18, -20,
+        'RETURNED', 'Trả sách trước hạn.', 0.00, FALSE, NULL
+    UNION ALL SELECT 'demo_hoangnam', '9780134685991', 27, -13, -10,
+        'RETURNED_LATE', 'Trả sách trễ ba ngày.', 6000.00, FALSE, NULL
+    UNION ALL SELECT 'demo_minhanh', '9780156012195', 46, -32, -30,
+        'RETURNED_LATE', 'Đã thanh toán tiền phạt tại quầy.', 4000.00, TRUE, NULL
+) AS demo
+JOIN `users` AS u ON u.username = demo.username
+JOIN `books` AS b ON b.isbn = demo.isbn
+WHERE u.deleted_at IS NULL AND b.deleted_at IS NULL
+    AND (demo.status <> 'PENDING' OR u.active)
+    AND NOT EXISTS (
+        SELECT 1 FROM `borrow_records` AS previous
+        WHERE previous.user_id = u.id AND previous.book_id = b.id
+            AND (previous.borrow_date = DATE_SUB(DATE(u.created_at), INTERVAL demo.days_ago DAY)
+                OR (demo.status = 'PENDING' AND previous.open_book_id = b.id))
+    );
+
+INSERT INTO `digital_documents` (`title`, `author`, `description`, `document_type`, `file_name`,
+    `content_type`, `file_size`, `file_data`, `download_count`, `uploaded_by`)
+SELECT demo.title, demo.author, demo.description, demo.document_type, demo.file_name,
+    'text/plain; charset=utf-8', OCTET_LENGTH(demo.file_data), demo.file_data, demo.downloads, u.id
+FROM (
+    SELECT 'Giáo trình cơ sở dữ liệu' AS title, 'Khoa CNTT' AS author,
+        'Đề cương mẫu về hệ quản trị cơ sở dữ liệu.' AS description, 'TEXTBOOK' AS document_type,
+        'demo-co-so-du-lieu.txt' AS file_name, 35 AS downloads,
+        CONCAT_WS(CHAR(10), 'Giáo trình cơ sở dữ liệu', '1. Mô hình quan hệ và khóa chính',
+            '2. Truy vấn SQL và phép nối bảng', '3. Giao dịch và tính toàn vẹn dữ liệu') AS file_data
+    UNION ALL SELECT 'Báo cáo lập trình web', 'Nhóm thực hành',
+        'Báo cáo mẫu về một ứng dụng tra cứu sách.', 'THESIS', 'demo-bao-cao-web.txt', 12,
+        CONCAT_WS(CHAR(10), 'Báo cáo lập trình web', 'Mục tiêu: tra cứu sách theo tiêu đề và tác giả.',
+            'Kết quả: danh mục hỗ trợ tìm kiếm và hiển thị số bản còn lại.')
+    UNION ALL SELECT 'Hướng dẫn sử dụng thư viện', 'Thư viện',
+        'Thông tin mẫu dành cho bạn đọc mới.', 'OTHER', 'demo-huong-dan-thu-vien.txt', 0,
+        CONCAT_WS(CHAR(10), 'Hướng dẫn sử dụng thư viện', 'Tra cứu sách trước khi đến quầy.',
+            'Kiểm tra hạn trả và giữ gìn sách trong thời gian mượn.')
+) AS demo
+JOIN `users` AS u ON u.username = 'demo_thuthu'
+WHERE NOT EXISTS (
+    SELECT 1 FROM `digital_documents` AS existing WHERE existing.file_name = demo.file_name
+);
+
+INSERT INTO `reviews` (`user_id`, `book_id`, `reviewer_name`, `rating`, `comment`, `review_date`)
+SELECT u.id, b.id, u.full_name, demo.rating, demo.comment,
+    DATE_SUB(DATE(u.created_at), INTERVAL demo.days_ago DAY)
+FROM (
+    SELECT 'demo_minhanh' AS username, '9780134685991' AS isbn, 9 AS rating,
+        'Sách giải thích rất dễ hiểu.' AS comment, 20 AS days_ago
+    UNION ALL SELECT 'demo_thuthu', '9780132350884', 10, 'Nội dung thiết thực, nhiều ví dụ hay.', 4
+    UNION ALL SELECT 'demo_hoangnam', '9780134685991', 3, 'Ví dụ khá khó theo dõi với người mới.', 10
+    UNION ALL SELECT 'demo_minhanh', '9780156012195', 10, 'Câu chuyện ngắn nhưng rất đáng suy ngẫm.', 30
+) AS demo
+JOIN `users` AS u ON u.username = demo.username
+JOIN `books` AS b ON b.isbn = demo.isbn
+WHERE u.deleted_at IS NULL AND b.deleted_at IS NULL
+ON DUPLICATE KEY UPDATE `rating` = `reviews`.`rating`;
+
+INSERT INTO `feedback` (`title`, `content`, `handled_by`, `created_at`)
+SELECT demo.title, demo.content, demo.handled_by,
+    DATE_SUB(u.created_at, INTERVAL demo.days_ago DAY)
+FROM (
+    SELECT 'Mở rộng giờ đọc sách' AS title,
+        'Mong thư viện mở thêm khung giờ vào buổi chiều.' AS content,
+        NULL AS handled_by, 1 AS days_ago
+    UNION ALL SELECT 'Thêm tài liệu lập trình',
+        'Đề xuất bổ sung giáo trình lập trình web.', 'demo_thuthu', 3
+) AS demo
+JOIN `users` AS u ON u.username = 'demo_thuthu'
+WHERE NOT EXISTS (
+    SELECT 1 FROM `feedback` AS existing
+    WHERE existing.title = demo.title AND existing.content = demo.content
+);
+
+COMMIT;
