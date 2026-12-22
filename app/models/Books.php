@@ -5,14 +5,14 @@ require_once __DIR__ . '/Model.php';
 class Books extends Model
 {
     private const SELECT_BOOKS = 'SELECT books.id, books.title, books.author, books.isbn,
-        books.publisher, books.publish_year, books.cover_type, books.description,
+        books.publisher, books.publish_year, books.cover_type, books.description, books.image_path,
+        books.cover_image IS NOT NULL AS has_cover,
         books.available_copies AS available, books.total_copies AS total,
         categories.id AS category_id, categories.name AS category_name
         FROM books
         LEFT JOIN book_categories ON book_categories.book_id = books.id
         LEFT JOIN categories
-            ON categories.id = book_categories.category_id AND categories.deleted_at IS NULL
-        WHERE books.deleted_at IS NULL';
+            ON categories.id = book_categories.category_id AND categories.deleted_at IS NULL';
 
     public function all(): array
     {
@@ -21,13 +21,26 @@ class Books extends Model
 
     protected function allQuery(): string
     {
-        return self::SELECT_BOOKS . ' ORDER BY books.id, categories.name, categories.id';
+        return self::SELECT_BOOKS . ' WHERE books.deleted_at IS NULL ORDER BY books.id, categories.name, categories.id';
+    }
+
+    public function search(string $query): array
+    {
+        if ($query === '') {
+            return $this->all();
+        }
+        $pattern = '%' . strtr($query, ['!' => '!!', '%' => '!%', '_' => '!_']) . '%';
+        $rows = $this->execute(self::SELECT_BOOKS . " WHERE books.deleted_at IS NULL AND
+            (books.title LIKE ? ESCAPE '!' OR books.author LIKE ? ESCAPE '!' OR books.isbn LIKE ? ESCAPE '!'
+            OR CAST(books.id AS CHAR) = ?) ORDER BY books.id, categories.name, categories.id",
+            [$pattern, $pattern, $pattern, ltrim($query, '#')])->get_result()->fetch_all(MYSQLI_ASSOC);
+        return $this->allBookWithCategories($rows);
     }
 
     public function find($id): ?array
     {
         $statement = self::$connection->prepare(
-            self::SELECT_BOOKS . ' AND books.id = ? ORDER BY categories.name, categories.id'
+            self::SELECT_BOOKS . ' WHERE books.deleted_at IS NULL AND books.id = ? ORDER BY categories.name, categories.id'
         );
         $statement->bind_param('i', $id);
         $statement->execute();
@@ -46,54 +59,118 @@ class Books extends Model
         ?int $publishYear,
         ?string $description,
         ?string $imagePath,
-        array $categoryIds
+        array $categoryIds,
+        ?int $total = null,
+        ?array $cover = null
     ): void {
-        $connection = self::$connection;
-        if (!$connection->begin_transaction()) {
-            throw new RuntimeException($connection->error);
+        $this->save($id, $isbn, $title, $author, $publisher, $publishYear, $description, $imagePath,
+            $categoryIds, $total, $cover);
+    }
+
+    public function save(?int $id, string $isbn, string $title, string $author, ?string $publisher,
+        ?int $publishYear, ?string $description, ?string $imagePath, array $categoryIds, ?int $total,
+        ?array $cover): void
+    {
+        $isbn = str_replace([' ', '-'], '', $isbn);
+        if (!preg_match('/^[0-9]{13}$/D', $isbn) || !preg_match('/^.{1,255}$/usD', $title)
+            || !preg_match('/^.{1,255}$/usD', $author) || !preg_match('/^.{0,255}$/usD', $publisher ?? '')
+            || strlen($description ?? '') > 65000 || ($total !== null && ($total < 1 || $total > 4294967295))
+            || ($publishYear !== null && ($publishYear < 1 || $publishYear > 9999))) {
+            throw new DomainException('Thông tin sách không hợp lệ.');
         }
-
         try {
-            $book = $connection->prepare('SELECT id FROM books WHERE id = ? FOR UPDATE');
-            $book->bind_param('i', $id);
-            $book->execute();
-
-            if ($book->get_result()->fetch_assoc() === null) {
-                throw new OutOfBoundsException("Book $id does not exist.");
-            }
-
-            $update = $connection->prepare(
-                'UPDATE books
-                 SET isbn = ?, title = ?, author = ?, publisher = ?, publish_year = ?,
-                     description = ?, image_path = ?
-                 WHERE id = ?'
-            );
-            $update->bind_param('ssssissi', $isbn, $title, $author, $publisher, $publishYear, $description, $imagePath, $id);
-            if (!$update->execute()) {
-                throw new RuntimeException($update->error);
-            }
-
-            $removeCategories = $connection->prepare('DELETE FROM book_categories WHERE book_id = ?');
-            $removeCategories->bind_param('i', $id);
-            if (!$removeCategories->execute()) {
-                throw new RuntimeException($removeCategories->error);
-            }
-
-            $addCategory = $connection->prepare('INSERT INTO book_categories (book_id, category_id) VALUES (?, ?)');
-            $addCategory->bind_param('ii', $id, $categoryId);
-            foreach (array_unique($categoryIds) as $categoryId) {
-                if (!$addCategory->execute()) {
-                    throw new RuntimeException($addCategory->error);
+            $this->transaction(function () use ($id, $isbn, $title, $author, $publisher, $publishYear, $description,
+                $imagePath, $categoryIds, $total, $cover) {
+                $values = [$isbn, $title, $author, $publisher, $publishYear, $description, $imagePath];
+                if ($id === null) {
+                    $total ??= 1;
+                    $id = $this->execute('INSERT INTO books (isbn, title, author, publisher, publish_year, description,
+                        image_path, total_copies, available_copies) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)',
+                        [...$values, $total, $total])->insert_id;
+                } else {
+                    $book = $this->execute('SELECT total_copies, available_copies, image_path FROM books
+                        WHERE id = ? AND deleted_at IS NULL FOR UPDATE', [$id])->get_result()->fetch_assoc();
+                    if (!$book) {
+                        throw new OutOfBoundsException('Không tìm thấy sách.');
+                    }
+                    $unavailable = $book['total_copies'] - $book['available_copies'];
+                    $total ??= $book['total_copies'];
+                    if ($total < $unavailable) {
+                        throw new DomainException('Số bản không được thấp hơn số bản đang mượn hoặc chờ lấy.');
+                    }
+                    $this->execute('UPDATE books SET isbn = ?, title = ?, author = ?, publisher = ?, publish_year = ?,
+                        description = ?, image_path = ?, total_copies = ?, available_copies = ? WHERE id = ?',
+                        [...$values, $total, $total - $unavailable, $id]);
+                    $this->execute('DELETE FROM book_categories WHERE book_id = ?', [$id]);
                 }
+                foreach (array_unique($categoryIds, SORT_REGULAR) as $categoryId) {
+                    $insert = $this->execute('INSERT INTO book_categories (book_id, category_id)
+                        SELECT ?, id FROM categories WHERE id = ? AND deleted_at IS NULL', [$id, $categoryId]);
+                    if ($insert->affected_rows !== 1) {
+                        throw new DomainException('Thể loại không hợp lệ.');
+                    }
+                }
+                if ($cover !== null) {
+                    $this->execute('UPDATE books SET cover_type = ?, cover_image = ?, image_path = NULL WHERE id = ?', [...$cover, $id]);
+                } elseif ($imagePath !== null && $imagePath !== ($book['image_path'] ?? null)) {
+                    $this->execute('UPDATE books SET cover_type = IF(cover_image IS NULL, cover_type, NULL),
+                        cover_image = NULL WHERE id = ?', [$id]);
+                }
+            });
+        } catch (mysqli_sql_exception $error) {
+            if ($error->getCode() === 1062) {
+                throw new DomainException('ISBN đã được sử dụng, kể cả trong thùng rác.');
             }
-
-            if (!$connection->commit()) {
-                throw new RuntimeException($connection->error);
-            }
-        } catch (Throwable $error) {
-            $connection->rollback();
             throw $error;
         }
+    }
+
+    public function trash(): array
+    {
+        return $this->allBookWithCategories($this->execute(self::SELECT_BOOKS
+            . ' WHERE books.deleted_at IS NOT NULL ORDER BY books.id, categories.name')->get_result()->fetch_all(MYSQLI_ASSOC));
+    }
+
+    public function remove(int $id): void
+    {
+        $this->transaction(function () use ($id) {
+            $book = $this->execute('SELECT id FROM books WHERE id = ? AND deleted_at IS NULL FOR UPDATE', [$id]);
+            if (!$book->get_result()->fetch_assoc()) {
+                throw new DomainException('Không tìm thấy sách.');
+            }
+            if ($this->execute('SELECT id FROM borrow_records WHERE book_id = ? LIMIT 1', [$id])->get_result()->fetch_assoc()) {
+                throw new DomainException('Không thể xóa sách đã có lịch sử mượn.');
+            }
+            $this->execute('UPDATE books SET deleted_at = CURRENT_TIMESTAMP WHERE id = ?', [$id]);
+        });
+    }
+
+    public function restore(array $ids): void
+    {
+        $this->transaction(function () use ($ids) {
+            foreach ($ids as $id) {
+                $this->execute('UPDATE books SET deleted_at = NULL WHERE id = ? AND deleted_at IS NOT NULL', [$id]);
+            }
+        });
+    }
+
+    public function purge(array $ids): void
+    {
+        $this->transaction(function () use ($ids) {
+            foreach ($ids as $id) {
+                $deleted = $this->execute('DELETE FROM books WHERE id = ? AND deleted_at IS NOT NULL
+                    AND NOT EXISTS (SELECT 1 FROM borrow_records WHERE book_id = books.id)', [$id]);
+                if ($deleted->affected_rows !== 1) {
+                    throw new DomainException('Không thể xóa vĩnh viễn sách đã chọn.');
+                }
+            }
+        });
+    }
+
+    public function cover(int $id): ?array
+    {
+        return $this->execute('SELECT cover_type, cover_image FROM books
+            WHERE id = ? AND deleted_at IS NULL AND cover_image IS NOT NULL', [$id])->get_result()->fetch_assoc() ?: null;
     }
 
     private function allBookWithCategories(array $rows): array

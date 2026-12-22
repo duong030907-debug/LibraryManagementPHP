@@ -1,5 +1,5 @@
 <?php
-require_once __DIR__ . '/app/auth.php';
+require_once __DIR__ . '/app/page.php';
 $currentUser = authCurrentUser();
 
 require_once __DIR__ . '/app/models/Books.php';
@@ -9,7 +9,6 @@ $pageTitle = 'Khám phá kho sách — Thư Viện Sách';
 $activePage = 'books';
 $breadcrumbTitle = 'Sách';
 $basePath = '';
-$modalId = 'demoModal';
 
 $books = (new Books())->all();
 $categories = (new Categories())->all();
@@ -141,12 +140,6 @@ if ($uncategorizedBooks) {
   </main>
 
   <?php require __DIR__ . '/app/components/footer.php'; ?>
-
-  <?php
-  $modalTitle = 'Bản xem trước giao diện';
-  $modalMessage = 'Chức năng mượn sách chưa được kết nối với hệ thống.';
-  require __DIR__ . '/app/components/message.php';
-  ?>
 
   <?php require __DIR__ . '/app/components/bootstrap-scripts.php'; ?>
   <script src="public/js/books.js"></script>

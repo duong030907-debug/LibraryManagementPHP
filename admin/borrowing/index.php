@@ -1,112 +1,54 @@
 <?php
-$pageTitle = 'Mượn và trả';
-$pageDescription = 'Quản lý phiếu chờ lấy sách, đang mượn, quá hạn và tiền phạt.';
+require_once __DIR__ . '/../../app/admin.php';
+require_once __DIR__ . '/../../app/models/BorrowRecords.php';
 $basePath = '../../';
 $activeAdminPage = 'borrowing';
-require __DIR__ . '/../../app/components/admin-demo-data.php';
-$overdueOnly = ($_GET['overdue'] ?? '') === '1';
+$currentUser = requireStaff($basePath);
+$model = new BorrowRecords();
+$query = queryText('q');
+$mode = queryText('overdue') === '1' ? 'overdue' : queryText('view');
+if (!in_array($mode, ['active', 'overdue', 'history'], true)) {
+    $mode = 'active';
+}
+$pageTitle = 'Quản lý mượn trả';
+$pageDescription = 'Theo dõi phiếu, giao sách, nhận sách và thu tiền phạt.';
+$loans = $model->search((int) $currentUser['id'], true, $mode, $query, true);
 require __DIR__ . '/../../app/components/admin-start.php';
 ?>
-<div class="d-flex flex-wrap gap-2 justify-content-end mb-3">
-  <a class="btn btn-<?= $overdueOnly ? 'primary' : 'outline-primary' ?>" href="index.php<?= $overdueOnly ? '' : '?overdue=1' ?>"><i class="bi bi-funnel me-1"></i><?= $overdueOnly ? 'Bỏ lọc quá hạn' : 'Lọc quá hạn (1)' ?></a>
-  <button class="btn btn-outline-primary" type="button" data-bs-toggle="modal" data-bs-target="#loanCodeModal"><i class="bi bi-keyboard me-1"></i>Nhập mã mượn/trả</button>
+<div class="d-flex flex-wrap gap-2 mb-3">
   <a class="btn btn-primary" href="form.php"><i class="bi bi-plus-lg me-1"></i>Tạo phiếu mượn</a>
+  <button class="btn btn-outline-primary" type="button" data-bs-toggle="modal" data-bs-target="#loanCodeModal">Nhập mã mượn/trả</button>
+  <?php foreach (['active' => 'Đang mượn / chờ lấy', 'overdue' => 'Quá hạn', 'history' => 'Tất cả phiếu'] as $view => $label): ?>
+    <a class="btn btn-<?= $mode === $view ? 'primary' : 'outline-secondary' ?>" href="?view=<?= e($view) ?>&amp;q=<?= rawurlencode($query) ?>"><?= e($label) ?></a>
+  <?php endforeach; ?>
 </div>
-<?php $searchPlaceholder = 'Tên sách, người mượn, mã phiếu, mã lấy hoặc mã trả';
-require __DIR__ . '/../../app/components/admin-search.php'; ?>
-<?php if (!$overdueOnly): ?>
-  <section class="card shadow-sm mb-3">
-    <div class="card-body">
-      <h2 class="h5 fw-bold mb-3">Phiếu chờ lấy sách</h2>
-      <?php foreach ($demoBorrows as $id => $record): if ($record['status'] !== 'PENDING') continue; ?>
-        <div class="d-flex flex-wrap justify-content-between align-items-center gap-2 border rounded-3 p-3">
-          <div>
-            <div class="small text-body-secondary">Phiếu #<?= $id ?></div><a class="fw-semibold text-decoration-none" href="../users/history.php?id=<?= $record['user'] ?>&amp;from=borrowing"><?= $demoUsers[$record['user']]['fullName'] ?></a>
-            <div><?= $demoBooks[$record['book']]['title'] ?></div>
-          </div>
-          <button class="btn btn-primary" type="button" data-bs-toggle="modal" data-bs-target="#pickupModal">Giao sách</button>
-        </div>
-      <?php endforeach; ?>
-    </div>
-  </section>
-<?php endif; ?>
-<section class="card shadow-sm mb-3">
-  <div class="card-body pb-0">
-    <h2 class="h5 fw-bold"><?= $overdueOnly ? 'Phiếu mượn quá hạn' : 'Phiếu đang mượn / quá hạn' ?></h2>
-  </div>
-  <div class="table-responsive">
-    <table class="table table-hover align-middle mb-0">
-      <thead class="table-light">
-        <tr>
-          <th>Người mượn</th>
-          <th>Sách</th>
-          <th>Ngày mượn</th>
-          <th>Hạn trả</th>
-          <th>Trạng thái</th>
-          <th>Tiền phạt dự kiến</th>
-          <th class="text-end">Xử lý</th>
-        </tr>
-      </thead>
-      <tbody>
-        <?php foreach ($demoBorrows as $id => $record): if (!in_array($record['status'], $overdueOnly ? ['OVERDUE'] : ['ACTIVE', 'OVERDUE'], true)) continue; ?>
-          <tr>
-            <td><a class="text-decoration-none fw-semibold" href="../users/history.php?id=<?= $record['user'] ?>&amp;from=<?= $overdueOnly ? 'overdue' : 'borrowing' ?>"><i class="bi bi-person-circle me-1"></i><?= $demoUsers[$record['user']]['fullName'] ?></a>
-              <div class="small text-body-secondary">#<?= $id ?> · @<?= $demoUsers[$record['user']]['username'] ?></div>
-            </td>
-            <td><?= $demoBooks[$record['book']]['title'] ?></td>
-            <td class="text-nowrap"><?= $record['borrowDate'] ?></td>
-            <td class="text-nowrap"><?= $record['dueDate'] ?></td>
-            <td><?php $status = $record['status'];
-                require __DIR__ . '/../../app/components/admin-status.php'; ?></td>
-            <td class="text-nowrap"><?= $record['fine'] ? number_format($record['fine'], 0, ',', '.') . ' ₫' : '—' ?><?php if ($record['fine']): ?><div class="small text-body-secondary">2.000 ₫ / ngày trễ</div><?php endif; ?></td>
-            <td>
-              <div class="d-flex flex-wrap gap-1 justify-content-end"><a class="btn btn-sm btn-outline-primary" href="detail.php?id=<?= $id ?>">Xem</a><a class="btn btn-sm btn-outline-primary" href="form.php?id=<?= $id ?>">Sửa</a><button class="btn btn-sm btn-outline-danger" type="button" aria-label="Xóa phiếu" data-bs-toggle="modal" data-bs-target="#adminDemoModal"><i class="bi bi-trash"></i></button><button class="btn btn-sm btn-primary text-nowrap" type="button" data-bs-toggle="modal" data-bs-target="#returnModal">Xác nhận trả</button></div>
-            </td>
-          </tr>
-        <?php endforeach; ?>
-      </tbody>
-    </table>
-  </div>
-</section>
-<?php if (!$overdueOnly): ?>
-  <section class="card shadow-sm">
-    <div class="card-body pb-0">
-      <h2 class="h5 fw-bold">Lịch sử mượn trả và tiền phạt</h2>
-    </div>
-    <div class="table-responsive">
-      <table class="table table-hover align-middle mb-0">
-        <thead class="table-light">
-          <tr>
-            <th>Người mượn</th>
-            <th>Sách</th>
-            <th>Mượn</th>
-            <th>Trả</th>
-            <th>Trạng thái</th>
-            <th>Tiền phạt</th>
-            <th class="text-end">Chi tiết</th>
-          </tr>
-        </thead>
-        <tbody>
-          <?php foreach ($demoBorrows as $id => $record): ?>
-            <tr>
-              <td><a class="text-decoration-none" href="../users/history.php?id=<?= $record['user'] ?>&amp;from=borrowing"><?= $demoUsers[$record['user']]['fullName'] ?></a>
-                <div class="small text-body-secondary">#<?= $id ?></div>
-              </td>
-              <td><?= $demoBooks[$record['book']]['title'] ?></td>
-              <td class="text-nowrap"><?= $record['borrowDate'] ?></td>
-              <td class="text-nowrap"><?= $record['returnDate'] ?></td>
-              <td><?php $status = $record['status'];
-                  require __DIR__ . '/../../app/components/admin-status.php'; ?></td>
-              <td class="text-nowrap"><?= $record['fine'] ? number_format($record['fine'], 0, ',', '.') . ' ₫' : '—' ?><?php if ($record['status'] === 'RETURNED_LATE'): ?><div class="small text-danger"><?= $record['paid'] ? 'Đã thu' : 'Chưa thu' ?></div><?php endif; ?></td>
-              <td>
-                <div class="d-flex flex-wrap gap-1 justify-content-end"><a class="btn btn-sm btn-outline-primary" href="detail.php?id=<?= $id ?>">Xem</a><?php if (in_array($record['status'], ['ACTIVE', 'OVERDUE'], true)): ?><a class="btn btn-sm btn-outline-primary" href="form.php?id=<?= $id ?>">Sửa</a><?php endif; ?><button class="btn btn-sm btn-outline-danger" type="button" data-bs-toggle="modal" data-bs-target="#adminDemoModal">Xóa</button><?php if ($record['status'] === 'RETURNED_LATE' && !$record['paid']): ?><button class="btn btn-sm btn-outline-primary text-nowrap" type="button" data-bs-toggle="modal" data-bs-target="#adminDemoModal">Thu phạt</button><?php endif; ?></div>
-              </td>
-            </tr>
-          <?php endforeach; ?>
-        </tbody>
-      </table>
-    </div>
-  </section>
-<?php endif; ?>
-<?php require __DIR__ . '/../../app/components/admin-code-modal.php';
-require __DIR__ . '/../../app/components/admin-end.php'; ?>
+<?php
+$searchPlaceholder = 'Tên sách, người mượn, mã phiếu, mã lấy hoặc mã trả';
+$searchFilters = ['view' => $mode];
+require __DIR__ . '/../../app/components/admin-search.php';
+?>
+<div class="card shadow-sm"><div class="table-responsive">
+  <table class="table table-hover align-middle mb-0">
+    <thead class="table-light"><tr><th>Phiếu</th><th>Người mượn</th><th>Sách</th><th>Ngày mượn</th><th>Hạn trả</th><th>Ngày trả</th><th>Trạng thái</th><th class="text-end">Thao tác</th></tr></thead>
+    <tbody>
+    <?php foreach ($loans as $loan): $id = (int) $loan['id']; ?>
+      <tr>
+        <td>#<?= $id ?></td>
+        <td><a href="../users/history.php?id=<?= (int) $loan['user_id'] ?>&amp;from=<?= $mode === 'overdue' ? 'overdue' : 'borrowing' ?>"><?= e($loan['full_name']) ?></a></td>
+        <td><?= e($loan['title']) ?></td>
+        <td><?= displayDate($loan['borrow_date']) ?></td><td><?= displayDate($loan['due_date']) ?></td><td><?= displayDate($loan['return_date']) ?></td>
+        <td><?php require __DIR__ . '/../../app/components/loan-status.php'; ?></td>
+        <td class="text-end text-nowrap">
+          <a class="btn btn-sm btn-outline-primary" href="detail.php?id=<?= $id ?>">Xem</a>
+          <?php if ($loan['status'] === 'PENDING' || $loan['status'] === 'ACTIVE'): ?>
+            <button class="btn btn-sm btn-primary" type="button" data-bs-toggle="modal" data-bs-target="#loanCodeModal" data-loan-id="<?= $id ?>" data-loan-action="<?= $loan['status'] === 'PENDING' ? 'pickup' : 'return' ?>"><?= $loan['status'] === 'PENDING' ? 'Giao sách' : 'Nhận trả' ?></button>
+          <?php endif; ?>
+        </td>
+      </tr>
+    <?php endforeach; ?>
+    <?php if (!$loans): ?><tr><td colspan="8" class="text-center text-body-secondary py-4">Không tìm thấy phiếu mượn.</td></tr><?php endif; ?>
+    </tbody>
+  </table>
+</div></div>
+<?php require __DIR__ . '/../../app/components/admin-code-modal.php'; ?>
+<?php require __DIR__ . '/../../app/components/admin-end.php'; ?>

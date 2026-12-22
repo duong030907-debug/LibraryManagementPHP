@@ -24,6 +24,26 @@ class Model{
     return $sql->get_result()->fetch_all(MYSQLI_ASSOC);
     }
 
+    protected function execute(string $query, array $parameters = []): mysqli_stmt
+    {
+        $statement = self::$connection->prepare($query);
+        $statement->execute($parameters);
+        return $statement;
+    }
+
+    protected function transaction(callable $work)
+    {
+        self::$connection->begin_transaction();
+        try {
+            $result = $work();
+            self::$connection->commit();
+            return $result;
+        } catch (Throwable $error) {
+            self::$connection->rollback();
+            throw $error;
+        }
+    }
+
     protected function allQuery(): string
     {
         return "SELECT * FROM `{$this->table}`";

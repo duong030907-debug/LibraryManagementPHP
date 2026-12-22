@@ -19,18 +19,31 @@ class Documents extends Model
             file_name, file_size, content_type, download_count, uploaded_at
             FROM digital_documents WHERE deleted_at IS NULL
             AND (? = '' OR document_type = ?)
-            AND (title LIKE ? ESCAPE '!' OR author LIKE ? ESCAPE '!' OR file_name LIKE ? ESCAPE '!')
+            AND (title LIKE ? ESCAPE '!' OR author LIKE ? ESCAPE '!' OR file_name LIKE ? ESCAPE '!' OR CAST(id AS CHAR) = ?)
             ORDER BY uploaded_at DESC, id DESC");
-        $statement->bind_param('sssss', $type, $type, $pattern, $pattern, $pattern);
+        $id = ltrim($query, '#');
+        $statement->bind_param('ssssss', $type, $type, $pattern, $pattern, $pattern, $id);
         $statement->execute();
         return $statement->get_result()->fetch_all(MYSQLI_ASSOC);
     }
 
-    public function upload(int $userId, string $title, string $author, string $description, string $type, array $file): void
+    public function find($id): ?array
+    {
+        return $this->execute('SELECT id, title, author, description, document_type, file_name FROM digital_documents
+            WHERE id = ? AND deleted_at IS NULL', [$id])->get_result()->fetch_assoc() ?: null;
+    }
+
+    public function upload(int $userId, string $title, string $author, string $description, string $type, array $file,
+        ?int $id = null): void
     {
         if (!preg_match('/^.{1,255}$/usD', $title) || !preg_match('/^.{0,255}$/usD', $author)
             || !preg_match('/^.{0,5000}$/usD', $description) || !isset(self::TYPES[$type])) {
             throw new DomainException('Thông tin tài liệu không hợp lệ.');
+        }
+        if ($id !== null && ($file['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
+            $this->execute('UPDATE digital_documents SET title = ?, author = ?, description = ?, document_type = ?
+                WHERE id = ? AND deleted_at IS NULL', [$title, $author, $description, $type, $id]);
+            return;
         }
         if (($file['error'] ?? UPLOAD_ERR_NO_FILE) !== UPLOAD_ERR_OK
             || !is_string($file['tmp_name'] ?? null) || !is_uploaded_file($file['tmp_name'])) {
@@ -65,11 +78,14 @@ class Documents extends Model
         }
 
         $mime = self::MIME_TYPES[$extension];
-        $statement = self::$connection->prepare('INSERT INTO digital_documents
-            (title, author, description, document_type, file_name, content_type, file_size, file_data, uploaded_by)
-            VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)');
+        $statement = self::$connection->prepare($id === null
+            ? 'INSERT INTO digital_documents (title, author, description, document_type, file_name, content_type, file_size, file_data, uploaded_by)
+               VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
+            : 'UPDATE digital_documents SET title = ?, author = ?, description = ?, document_type = ?,
+               file_name = ?, content_type = ?, file_size = ?, file_data = ? WHERE id = ? AND deleted_at IS NULL');
+        $target = $id ?? $userId;
         $blob = null;
-        $statement->bind_param('ssssssibi', $title, $author, $description, $type, $name, $mime, $size, $blob, $userId);
+        $statement->bind_param('ssssssibi', $title, $author, $description, $type, $name, $mime, $size, $blob, $target);
         $stream = fopen($path, 'rb');
         if ($stream === false) {
             throw new RuntimeException('Không thể đọc tệp.');

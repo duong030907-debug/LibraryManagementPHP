@@ -1,14 +1,24 @@
-<?php foreach (['loanCodeModal' => 'Nhập mã mượn/trả', 'pickupModal' => 'Xác nhận giao sách', 'returnModal' => 'Xác nhận trả sách'] as $codeModalId => $codeTitle): ?>
-<div class="modal fade" id="<?= $codeModalId ?>" tabindex="-1" aria-labelledby="<?= $codeModalId ?>Title" aria-hidden="true">
-  <div class="modal-dialog modal-dialog-centered">
-    <div class="modal-content">
-      <div class="modal-header"><h2 class="modal-title fs-5" id="<?= $codeModalId ?>Title"><?= $codeTitle ?></h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button></div>
+<div class="modal fade" id="loanCodeModal" tabindex="-1" aria-labelledby="loanCodeTitle" aria-hidden="true">
+  <div class="modal-dialog">
+    <form class="modal-content" method="post" action="detail.php">
+      <input type="hidden" name="csrf_token" value="<?= e(authToken()) ?>">
+      <div class="modal-header"><h2 class="modal-title fs-5" id="loanCodeTitle">Nhập mã mượn/trả</h2><button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Đóng"></button></div>
       <div class="modal-body">
-        <label class="form-label" for="<?= $codeModalId ?>Input">Nhập mã 5 chữ số</label>
-        <input class="form-control form-control-lg" id="<?= $codeModalId ?>Input" inputmode="numeric" pattern="[0-9]{5}" maxlength="5" autocomplete="off" placeholder="00000">
+        <label class="form-label" for="codeLoanId">Số phiếu</label>
+        <input class="form-control mb-3" id="codeLoanId" name="id" type="number" min="1" required>
+        <label class="form-label" for="codeLoanAction">Thao tác</label>
+        <select class="form-select mb-3" id="codeLoanAction" name="action"><option value="pickup">Giao sách</option><option value="return">Nhận trả</option></select>
+        <label class="form-label" for="loanCode">Mã 5 chữ số</label>
+        <input class="form-control" id="loanCode" name="code" inputmode="numeric" pattern="[0-9]{5}" maxlength="5" autocomplete="off" required>
       </div>
-      <div class="modal-footer"><button type="button" class="btn btn-outline-secondary" data-bs-dismiss="modal">Hủy</button><button type="button" class="btn btn-primary" data-bs-toggle="modal" data-bs-target="#adminDemoModal">Xác nhận</button></div>
-    </div>
+      <div class="modal-footer"><button type="submit" class="btn btn-primary">Xác nhận</button></div>
+    </form>
   </div>
 </div>
-<?php endforeach; ?>
+<script>
+document.getElementById('loanCodeModal').addEventListener('show.bs.modal', event => {
+    document.getElementById('codeLoanId').value = event.relatedTarget?.dataset.loanId || '';
+    document.getElementById('codeLoanAction').value = event.relatedTarget?.dataset.loanAction || 'pickup';
+    document.getElementById('loanCode').value = '';
+});
+</script>

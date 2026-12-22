@@ -45,8 +45,8 @@ function setView(list) {
     cover.classList.toggle("py-5", !list);
     cover.classList.toggle("py-2", list);
     const title = cover.querySelector("[data-cover-title]");
-    title.classList.toggle("fs-4", !list);
-    title.classList.toggle("fs-6", list);
+    title?.classList.toggle("fs-4", !list);
+    title?.classList.toggle("fs-6", list);
     for (const meta of cover.querySelectorAll("[data-cover-meta]")) {
       meta.classList.toggle("d-none", list);
     }

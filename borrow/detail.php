@@ -10,6 +10,10 @@ if (!$loan) {
 }
 $pageTitle = 'Chi tiết phiếu mượn #' . $id;
 $activePage = 'history';
+$notice = $_SESSION['borrow_notice'] ?? '';
+unset($_SESSION['borrow_notice']);
+$pickupDate = $loan['status'] === 'PENDING'
+    ? (new DateTimeImmutable($loan['borrow_date']))->modify('+1 day')->format('d/m/Y') : null;
 require __DIR__ . '/../app/components/page-start.php';
 ?>
 <header class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
@@ -17,6 +21,7 @@ require __DIR__ . '/../app/components/page-start.php';
   <a class="btn btn-outline-secondary" href="history.php"><i class="bi bi-arrow-left me-1"></i>Lịch sử mượn</a>
 </header>
 <div class="card shadow-sm p-4">
+  <?php if ($notice): ?><div class="alert alert-success" role="status"><?= e($notice) ?></div><?php endif; ?>
   <div class="d-flex align-items-start gap-3 mb-4">
     <i class="bi bi-book display-5 text-primary" aria-hidden="true"></i>
     <div>
@@ -33,9 +38,24 @@ require __DIR__ . '/../app/components/page-start.php';
     <dt class="col-sm-4">Ghi chú</dt><dd class="col-sm-8 text-break"><?= e($loan['notes'] ?: 'Không có') ?></dd>
     <dt class="col-sm-4">Tiền phạt</dt><dd class="col-sm-8"><?= number_format((float) $loan['fine_amount'], 0, ',', '.') ?> đ<?= (float) $loan['fine_amount'] > 0 ? ($loan['fine_paid'] ? ' · Đã thanh toán' : ' · Chưa thanh toán') : '' ?></dd>
   </dl>
-  <?php if ($loan['status'] === 'PENDING'): ?>
-    <p class="alert alert-info">Lấy sách từ 07:00–11:30 hoặc 13:00–17:00 ngày <?= (new DateTimeImmutable($loan['borrow_date']))->modify('+1 day')->format('d/m/Y') ?>.</p>
+  <?php if ($pickupDate): ?>
+    <p class="alert alert-info">Lấy sách từ 07:00–11:30 hoặc 13:00–17:00 ngày <?= e($pickupDate) ?>.</p>
   <?php endif; ?>
   <div><?php require __DIR__ . '/../app/components/loan-code.php'; ?></div>
 </div>
+<?php if ($notice && $pickupDate && $loan['pickup_code']): ?>
+  <?php
+  $modalId = 'borrowSuccess';
+  $modalTitle = $notice;
+  $modalMessage = "Mã lấy sách: #{$loan['pickup_code']}. Lấy sách từ 07:00–11:30 hoặc 13:00–17:00 ngày $pickupDate.";
+  require __DIR__ . '/../app/components/message.php';
+  ?>
+  <script>
+    document.addEventListener('DOMContentLoaded', () => {
+      if (window.bootstrap) {
+        bootstrap.Modal.getOrCreateInstance(document.getElementById('borrowSuccess')).show();
+      }
+    });
+  </script>
+<?php endif; ?>
 <?php require __DIR__ . '/../app/components/page-end.php'; ?>

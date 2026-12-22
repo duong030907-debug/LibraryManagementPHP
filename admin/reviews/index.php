@@ -3,17 +3,35 @@ $pageTitle = 'Quản lý bình luận';
 $pageDescription = 'Xem, tìm kiếm và kiểm duyệt bình luận, đánh giá sách.';
 $basePath = '../../';
 $activeAdminPage = 'reviews';
-$flaggedOnly = ($_GET['profanity'] ?? '') === '1';
+require_once __DIR__ . '/../../app/admin.php';
+require_once __DIR__ . '/../../app/models/Reviews.php';
+$currentUser = requireStaff($basePath);
+$flaggedOnly = queryText('profanity') === '1';
+$query = queryText('q');
+$model = new Reviews();
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    requireFormToken($basePath, $currentUser);
+    $model->remove((int) authPost('book_id'), (int) authPost('user_id'));
+    adminNotice('Đã xóa bình luận.', 'index.php?' . http_build_query(['q' => $query, 'profanity' => (int) $flaggedOnly]));
+}
+$reviews = $model->search($query);
+$flaggedCount = 0;
+foreach ($reviews as &$review) {
+    $review['flagged'] = (bool) preg_match('/(?<![\p{L}\p{N}])(?:địt|đụ|đéo|lồn|cặc|đm|dmm|fuck|shit|bitch)(?![\p{L}\p{N}])/iu', $review['comment']);
+    $flaggedCount += (int) $review['flagged'];
+}
+unset($review);
+$visibleReviews = $flaggedOnly ? array_filter($reviews, static fn ($review) => $review['flagged']) : $reviews;
 require __DIR__ . '/../../app/components/admin-start.php';
 ?>
 <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
   <div>
     <h2 class="h5 mb-1">Bình luận và đánh giá</h2>
-    <p class="small text-body-secondary mb-0">3 bình luận · 1 chứa từ tục · <?= $flaggedOnly ? '1' : '3' ?> kết quả mẫu</p>
+    <p class="small text-body-secondary mb-0"><?= count($reviews) ?> bình luận · <?= $flaggedCount ?> chứa từ tục · <?= count($visibleReviews) ?> kết quả</p>
   </div>
-  <a class="btn btn-<?= $flaggedOnly ? 'primary' : 'outline-primary' ?>" href="index.php<?= $flaggedOnly ? '' : '?profanity=1' ?>"><i class="bi bi-funnel me-1"></i><?= $flaggedOnly ? 'Bỏ lọc từ tục' : 'Lọc từ tục (1)' ?></a>
+  <a class="btn btn-<?= $flaggedOnly ? 'primary' : 'outline-primary' ?>" href="?q=<?= rawurlencode($query) ?>&amp;profanity=<?= (int) !$flaggedOnly ?>"><i class="bi bi-funnel me-1"></i><?= $flaggedOnly ? 'Bỏ lọc từ tục' : 'Lọc từ tục (' . $flaggedCount . ')' ?></a>
 </div>
-<?php $searchPlaceholder = 'Tìm nội dung, người viết, tên sách...';
+<?php $searchPlaceholder = 'Tìm nội dung, người viết, tên sách...'; $searchFilters = ['profanity' => (int) $flaggedOnly];
 require __DIR__ . '/../../app/components/admin-search.php'; ?>
 <div class="card shadow-sm">
   <div class="table-responsive">
@@ -29,16 +47,19 @@ require __DIR__ . '/../../app/components/admin-search.php'; ?>
         </tr>
       </thead>
       <tbody>
-        <?php foreach ([['Effective Java', 'Nguyễn Minh Anh', 'Sách giải thích rất dễ hiểu.', 9, '2026-12-02', false], ['Clean Code', 'Lê Thu Hà', 'Nội dung thiết thực, nhiều ví dụ hay.', 10, '2026-12-18', false], ['Effective Java', 'Trần Hoàng Nam', 'Nội dung mẫu có từ không phù hợp: ***.', 3, '2026-12-12', true]] as [$book, $author, $comment, $rating, $date, $flagged]): if ($flaggedOnly && !$flagged) continue; ?>
+        <?php foreach ($visibleReviews as $review): ?>
           <tr>
-            <td class="fw-semibold"><?= $book ?></td>
-            <td><?= $author ?></td>
-            <td><?= $comment ?><?php if ($flagged): ?><div><span class="badge text-bg-danger">Chứa từ tục</span></div><?php endif; ?></td>
-            <td class="text-nowrap"><i class="bi bi-star-fill text-warning me-1"></i><?= $rating ?>/10</td>
-            <td class="text-nowrap"><?= $date ?></td>
-            <td><button class="btn btn-sm btn-outline-danger" type="button" data-bs-toggle="modal" data-bs-target="#adminDemoModal" aria-label="Xóa bình luận"><i class="bi bi-trash"></i></button></td>
+            <td class="fw-semibold"><?= e($review['title']) ?></td>
+            <td><?= e($review['reviewer_name']) ?></td>
+            <td class="text-break"><?= e($review['comment']) ?><?php if ($review['flagged']): ?><div><span class="badge text-bg-danger">Chứa từ tục</span></div><?php endif; ?></td>
+            <td class="text-nowrap"><i class="bi bi-star-fill text-warning me-1"></i><?= (int) $review['rating'] ?>/10</td>
+            <td class="text-nowrap"><?= displayDate($review['review_date']) ?></td>
+            <td><?php $actionFields = ['book_id' => $review['book_id'], 'user_id' => $review['user_id']];
+            $actionLabel = 'Xóa'; $actionStyle = 'danger'; $confirmAction = true;
+            require __DIR__ . '/../../app/components/admin-action.php'; ?></td>
           </tr>
         <?php endforeach; ?>
+        <?php if (!$visibleReviews): ?><tr><td colspan="6" class="text-center text-body-secondary py-4">Không tìm thấy bình luận.</td></tr><?php endif; ?>
       </tbody>
     </table>
   </div>

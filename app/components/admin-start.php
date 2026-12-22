@@ -1,17 +1,8 @@
 <?php
-require_once __DIR__ . '/../auth.php';
-
-$currentUser = authCurrentUser();
-if ($currentUser === null) {
-    authRedirect($basePath . 'auth/login.php');
-}
-if (!authCanManage($currentUser)) {
-    http_response_code(403);
-    $pageTitle = 'Không có quyền truy cập — Thư Viện Sách';
-    $bootstrapOnly = true;
-    require __DIR__ . '/access-denied.php';
-    exit;
-}
+require_once __DIR__ . '/../admin.php';
+$currentUser ??= requireStaff($basePath);
+$notice = $_SESSION['admin_notice'] ?? '';
+unset($_SESSION['admin_notice']);
 ?>
 <!doctype html>
 <html lang="vi">
@@ -59,4 +50,5 @@ if (!authCanManage($currentUser)) {
           </div>
           <span class="badge bg-primary-subtle text-primary-emphasis"><i class="bi bi-shield-check me-1"></i><?= htmlspecialchars($currentUser['role'], ENT_QUOTES, 'UTF-8') ?></span>
         </div>
-        <div class="alert alert-light border small py-2" role="note"><i class="bi bi-info-circle me-1"></i>Dữ liệu minh họa. Chưa kết nối cơ sở dữ liệu; các thao tác lưu, tìm kiếm và xác nhận chưa xử lý nghiệp vụ.</div>
+        <?php if ($notice): ?><div class="alert alert-success" role="status"><?= e($notice) ?></div><?php endif; ?>
+        <?php if (!empty($error)): ?><div class="alert alert-danger" role="alert"><?= e($error) ?></div><?php endif; ?>

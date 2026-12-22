@@ -22,9 +22,28 @@ function requireUser(string $basePath): array
     return $user;
 }
 
+function requireFormToken(string $basePath, array $user): void
+{
+    if (!authValidToken()) {
+        showError(403, $basePath, $user);
+    }
+}
+
 function displayDate(?string $date): string
 {
     return $date ? (new DateTimeImmutable($date))->format('d/m/Y') : '—';
+}
+
+function bookCoverUrl(array $book, string $basePath): string
+{
+    if ($book['has_cover']) {
+        return $basePath . 'book/cover.php?id=' . (int) $book['id'];
+    }
+    $url = $book['image_path'] ?? '';
+    if (filter_var($url, FILTER_VALIDATE_URL) && in_array(parse_url($url, PHP_URL_SCHEME), ['https', 'http'], true)) {
+        return $url;
+    }
+    return preg_match('~^public/images/[\w.-]+\.(?:jpe?g|png|webp|gif)$~iD', $url) ? $basePath . $url : '';
 }
 
 function showError(int $status, string $basePath, ?array $currentUser = null): void

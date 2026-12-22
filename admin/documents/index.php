@@ -3,7 +3,19 @@ $pageTitle = 'Tài liệu số';
 $pageDescription = 'Quản lý các tệp và tài liệu đã đăng.';
 $basePath = '../../';
 $activeAdminPage = 'documents';
-require __DIR__ . '/../../app/components/admin-demo-data.php';
+require_once __DIR__ . '/../../app/admin.php';
+require_once __DIR__ . '/../../app/models/Documents.php';
+$currentUser = requireStaff($basePath);
+$model = new Documents();
+if ($_SERVER['REQUEST_METHOD'] === 'POST') {
+    requireFormToken($basePath, $currentUser);
+    if (!$model->delete((int) authPost('id'))) {
+        showError(404, $basePath, $currentUser);
+    }
+    adminNotice('Đã xóa tài liệu.');
+}
+$query = queryText('q');
+$documents = $model->search($query, '');
 require __DIR__ . '/../../app/components/admin-start.php';
 ?>
 <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
@@ -23,21 +35,27 @@ require __DIR__ . '/../../app/components/admin-search.php'; ?>
         </tr>
       </thead>
       <tbody>
-        <?php foreach ($demoDocuments as $id => $document): ?>
+        <?php foreach ($documents as $document): $id = (int) $document['id']; ?>
           <tr>
             <td>
               <div class="d-flex gap-3 align-items-center"><i class="bi bi-file-earmark-text text-primary fs-3"></i>
-                <div><strong><?= $document['title'] ?></strong>
-                  <div class="small text-body-secondary"><?= $document['author'] ?> · #<?= $id ?></div>
-                  <div class="small text-body-secondary"><?= $document['fileName'] ?></div>
+                <div><strong><?= e($document['title']) ?></strong>
+                  <div class="small text-body-secondary"><?= e($document['author']) ?> · #<?= $id ?></div>
+                  <div class="small text-body-secondary"><?= e($document['file_name']) ?></div>
                 </div>
               </div>
             </td>
-            <td><?= $demoDocumentTypes[$document['documentType']] ?></td>
-            <td><?= $document['downloads'] ?></td>
-            <td class="text-end text-nowrap"><a class="btn btn-sm btn-outline-primary" href="form.php?id=<?= $id ?>">Sửa</a> <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-toggle="modal" data-bs-target="#adminDemoModal" aria-label="Tải tài liệu"><i class="bi bi-download"></i></button> <button class="btn btn-sm btn-outline-danger" type="button" data-bs-toggle="modal" data-bs-target="#adminDemoModal" aria-label="Xóa tài liệu"><i class="bi bi-trash"></i></button></td>
+            <td><?= e(Documents::TYPES[$document['document_type']] ?? $document['document_type']) ?></td>
+            <td><?= (int) $document['download_count'] ?></td>
+            <td class="text-end text-nowrap">
+              <a class="btn btn-sm btn-outline-primary" href="form.php?id=<?= $id ?>">Sửa</a>
+              <a class="btn btn-sm btn-outline-secondary" href="../../documents/download.php?id=<?= $id ?>&amp;download=1">Tải xuống</a>
+              <?php $actionFields = ['id' => $id]; $actionStyle = 'danger'; $actionLabel = 'Xóa'; $confirmAction = true;
+              require __DIR__ . '/../../app/components/admin-action.php'; ?>
+            </td>
           </tr>
         <?php endforeach; ?>
+        <?php if (!$documents): ?><tr><td colspan="4" class="text-center text-body-secondary py-4">Không tìm thấy tài liệu.</td></tr><?php endif; ?>
       </tbody>
     </table>
   </div>

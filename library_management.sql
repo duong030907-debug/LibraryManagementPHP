@@ -87,7 +87,7 @@ CREATE TABLE IF NOT EXISTS `borrow_records` (
     `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
     `deleted_at` TIMESTAMP NULL DEFAULT NULL,
     `open_book_id` BIGINT GENERATED ALWAYS AS (
-        CASE WHEN `status` IN ('PENDING', 'ACTIVE') THEN `book_id` ELSE NULL END
+        CASE WHEN `deleted_at` IS NULL AND `status` IN ('PENDING', 'ACTIVE') THEN `book_id` ELSE NULL END
     ) STORED,
     PRIMARY KEY (`id`),
     UNIQUE KEY `uq_borrow_open_user_book` (`user_id`, `open_book_id`),
@@ -214,7 +214,7 @@ JOIN `categories` ON `categories`.`name` = demo.category_name
 ON DUPLICATE KEY UPDATE `book_id` = `book_categories`.`book_id`;
 
 -- Dates are relative to account creation so the initial demo has both current and overdue loans.
--- Reserve only the copies checked out by this import; a pending request does not use a copy.
+-- Reserve only the copies checked out or held by this import.
 INSERT INTO `borrow_records` (`user_id`, `book_id`, `borrow_date`, `due_date`,
     `status`, `notes`, `return_code`)
 SELECT u.id, b.id, DATE_SUB(DATE(u.created_at), INTERVAL demo.days_ago DAY),
@@ -240,33 +240,43 @@ UPDATE `books`
 SET `available_copies` = `available_copies` - @demo_checked_out
 WHERE `isbn` = '9780132350884' AND @demo_checked_out > 0;
 
+INSERT INTO `borrow_records` (`user_id`, `book_id`, `borrow_date`, `status`, `notes`, `pickup_code`)
+SELECT u.id, b.id, DATE(u.created_at), 'PENDING', 'Nhận tại quầy thư viện.', '51021'
+FROM `users` AS u JOIN `books` AS b ON b.isbn = '9780671027032'
+WHERE u.username = 'demo_minhanh' AND u.active AND u.deleted_at IS NULL
+    AND b.deleted_at IS NULL AND b.available_copies > 0
+    AND NOT EXISTS (
+        SELECT 1 FROM `borrow_records` AS previous
+        WHERE previous.user_id = u.id AND previous.book_id = b.id
+            AND (previous.open_book_id = b.id OR previous.borrow_date = DATE(u.created_at))
+    );
+
+SET @demo_held = ROW_COUNT();
+UPDATE `books`
+SET `available_copies` = `available_copies` - @demo_held
+WHERE `isbn` = '9780671027032' AND @demo_held > 0;
+
 INSERT INTO `borrow_records` (`user_id`, `book_id`, `borrow_date`, `due_date`, `return_date`,
-    `status`, `notes`, `fine_amount`, `fine_paid`, `pickup_code`)
+    `status`, `notes`, `fine_amount`, `fine_paid`)
 SELECT u.id, b.id, DATE_SUB(DATE(u.created_at), INTERVAL demo.days_ago DAY),
     DATE_ADD(DATE(u.created_at), INTERVAL demo.due_offset DAY),
     DATE_ADD(DATE(u.created_at), INTERVAL demo.return_offset DAY),
-    demo.status, demo.notes, demo.fine, demo.paid, demo.pickup_code
+    demo.status, demo.notes, demo.fine, demo.paid
 FROM (
-    SELECT 'demo_minhanh' AS username, '9780671027032' AS isbn, 0 AS days_ago,
-        CAST(NULL AS SIGNED) AS due_offset, CAST(NULL AS SIGNED) AS return_offset,
-        'PENDING' AS status, 'Nhận tại quầy thư viện.' AS notes,
-        0.00 AS fine, FALSE AS paid, '51021' AS pickup_code
-    UNION ALL SELECT 'demo_minhanh', '9780134685991', 32, -18, -20,
-        'RETURNED', 'Trả sách trước hạn.', 0.00, FALSE, NULL
+    SELECT 'demo_minhanh' AS username, '9780134685991' AS isbn, 32 AS days_ago, -18 AS due_offset, -20 AS return_offset,
+        'RETURNED' AS status, 'Trả sách trước hạn.' AS notes, 0.00 AS fine, FALSE AS paid
     UNION ALL SELECT 'demo_hoangnam', '9780134685991', 27, -13, -10,
-        'RETURNED_LATE', 'Trả sách trễ ba ngày.', 6000.00, FALSE, NULL
+        'RETURNED_LATE', 'Trả sách trễ ba ngày.', 6000.00, FALSE
     UNION ALL SELECT 'demo_minhanh', '9780156012195', 46, -32, -30,
-        'RETURNED_LATE', 'Đã thanh toán tiền phạt tại quầy.', 4000.00, TRUE, NULL
+        'RETURNED_LATE', 'Đã thanh toán tiền phạt tại quầy.', 4000.00, TRUE
 ) AS demo
 JOIN `users` AS u ON u.username = demo.username
 JOIN `books` AS b ON b.isbn = demo.isbn
 WHERE u.deleted_at IS NULL AND b.deleted_at IS NULL
-    AND (demo.status <> 'PENDING' OR u.active)
     AND NOT EXISTS (
         SELECT 1 FROM `borrow_records` AS previous
         WHERE previous.user_id = u.id AND previous.book_id = b.id
-            AND (previous.borrow_date = DATE_SUB(DATE(u.created_at), INTERVAL demo.days_ago DAY)
-                OR (demo.status = 'PENDING' AND previous.open_book_id = b.id))
+            AND previous.borrow_date = DATE_SUB(DATE(u.created_at), INTERVAL demo.days_ago DAY)
     );
 
 INSERT INTO `digital_documents` (`title`, `author`, `description`, `document_type`, `file_name`,
