@@ -36,7 +36,8 @@ The UI uses Bootstrap 5.3.8 and Bootstrap Icons, with a small color-only stylesh
 - `app/components/navbar.php`: navigation; set `$activePage` to `'books'` or `'documents'` and `$basePath` to `''` for root pages or `'../'` for pages one folder deep.
 - `app/components/breadcrumb.php`: home link and current page; set `$breadcrumbTitle` and `$basePath`.
 - `app/components/book-card.php`: render a card using `$book` (title, author, category, publisher, description, available, total) and `$modalId`.
-- `app/components/modal.php`: preview/message modal; set `$modalId`, `$modalTitle` and `$modalMessage`.
+- `app/components/message.php`: preview/message modal; set `$modalId`, `$modalTitle` and `$modalMessage`.
+- `app/components/footer.php`: shared site footer for public and admin pages.
 - `app/components/bootstrap-scripts.php`: shared Bootstrap JS bundle.
 
 Example (from a root-level page):
@@ -55,6 +56,7 @@ $basePath = '';
     <main class="container">
         <!-- Page content -->
     </main>
+    <?php require __DIR__ . '/app/components/footer.php'; ?>
     <?php require __DIR__ . '/app/components/bootstrap-scripts.php'; ?>
 </body>
 </html>

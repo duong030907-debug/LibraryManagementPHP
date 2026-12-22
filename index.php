@@ -115,6 +115,8 @@ $books = [
     </div>
   </main>
 
+  <?php require __DIR__ . '/app/components/footer.php'; ?>
+
   <?php
   $modalTitle = 'Bản xem trước giao diện';
   $modalMessage = 'Chức năng mượn sách chưa được kết nối với hệ thống. Đây là trang HTML mẫu.';

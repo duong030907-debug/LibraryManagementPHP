@@ -1,7 +1,7 @@
 <!doctype html>
 <html lang="vi">
 <?php require __DIR__ . '/head.php'; ?>
-<body class="bg-body-tertiary min-vh-100">
+<body class="bg-body-tertiary min-vh-100 d-flex flex-column">
   <header class="bg-white border-bottom">
     <nav class="navbar container-fluid px-3 px-lg-4 py-3" aria-label="Điều hướng chính">
       <div class="d-flex align-items-center gap-2">
@@ -17,7 +17,7 @@
       </div>
     </nav>
   </header>
-  <div class="container-fluid px-3 px-lg-4 py-4">
+  <div class="container-fluid flex-grow-1 px-3 px-lg-4 py-4">
     <div class="row g-4">
       <aside class="col-lg-3 col-xl-2">
         <div class="offcanvas-lg offcanvas-start" tabindex="-1" id="adminMenu" aria-labelledby="adminMenuTitle">
