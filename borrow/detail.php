@@ -1,0 +1,41 @@
+<?php
+require_once __DIR__ . '/../app/page.php';
+require_once __DIR__ . '/../app/models/BorrowRecords.php';
+$basePath = '../';
+$currentUser = requireUser($basePath);
+$id = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+$loan = $id ? (new BorrowRecords())->findVisible($id, (int) $currentUser['id'], authCanManage($currentUser)) : null;
+if (!$loan) {
+    showError(404, $basePath, $currentUser);
+}
+$pageTitle = 'Chi tiết phiếu mượn #' . $id;
+$activePage = 'history';
+require __DIR__ . '/../app/components/page-start.php';
+?>
+<header class="d-flex flex-wrap align-items-center justify-content-between gap-3 mb-4">
+  <h1 class="h2 fw-bold mb-0"><?= e($pageTitle) ?></h1>
+  <a class="btn btn-outline-secondary" href="history.php"><i class="bi bi-arrow-left me-1"></i>Lịch sử mượn</a>
+</header>
+<div class="card shadow-sm p-4">
+  <div class="d-flex align-items-start gap-3 mb-4">
+    <i class="bi bi-book display-5 text-primary" aria-hidden="true"></i>
+    <div>
+      <h2 class="h4"><a class="text-decoration-none" href="../book/detail.php?id=<?= (int) $loan['book_id'] ?>"><?= e($loan['title']) ?></a></h2>
+      <p class="text-body-secondary mb-2"><?= e($loan['author']) ?></p>
+      <?php require __DIR__ . '/../app/components/loan-status.php'; ?>
+    </div>
+  </div>
+  <dl class="row mb-3">
+    <dt class="col-sm-4">Người mượn</dt><dd class="col-sm-8"><?= e($loan['full_name']) ?> (<?= e($loan['username']) ?>)</dd>
+    <dt class="col-sm-4">Ngày đăng ký / mượn</dt><dd class="col-sm-8"><?= displayDate($loan['borrow_date']) ?></dd>
+    <dt class="col-sm-4">Hạn trả</dt><dd class="col-sm-8"><?= displayDate($loan['due_date']) ?></dd>
+    <dt class="col-sm-4">Ngày trả</dt><dd class="col-sm-8"><?= displayDate($loan['return_date']) ?></dd>
+    <dt class="col-sm-4">Ghi chú</dt><dd class="col-sm-8 text-break"><?= e($loan['notes'] ?: 'Không có') ?></dd>
+    <dt class="col-sm-4">Tiền phạt</dt><dd class="col-sm-8"><?= number_format((float) $loan['fine_amount'], 0, ',', '.') ?> đ<?= (float) $loan['fine_amount'] > 0 ? ($loan['fine_paid'] ? ' · Đã thanh toán' : ' · Chưa thanh toán') : '' ?></dd>
+  </dl>
+  <?php if ($loan['status'] === 'PENDING'): ?>
+    <p class="alert alert-info">Lấy sách từ 07:00–11:30 hoặc 13:00–17:00 ngày <?= (new DateTimeImmutable($loan['borrow_date']))->modify('+1 day')->format('d/m/Y') ?>.</p>
+  <?php endif; ?>
+  <div><?php require __DIR__ . '/../app/components/loan-code.php'; ?></div>
+</div>
+<?php require __DIR__ . '/../app/components/page-end.php'; ?>

@@ -5,7 +5,7 @@ require_once __DIR__ . '/Model.php';
 class Users extends Model
 {
     private const SELECT_ACTIVE = 'SELECT users.id, users.username, users.full_name,
-        users.email, roles.name AS role, users.password_hash
+        users.email, users.created_at, roles.name AS role, users.password_hash
         FROM users JOIN roles ON roles.id = users.role_id
         WHERE users.active = 1 AND users.deleted_at IS NULL AND roles.deleted_at IS NULL';
 
@@ -86,3 +86,4 @@ class Users extends Model
         }
     }
 }
+

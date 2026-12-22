@@ -4,7 +4,11 @@
 
 ```text
 LibraryManagementPHP/
-├── auth/               # Login, registration and logout
+├── auth/               # Login, registration, profile and logout
+├── book/               # Book details
+├── borrow/             # Active loans, history, details and overdue loans
+├── documents/          # Public digital document catalog, upload and download
+├── feedback/           # Anonymous feedback form
 ├── admin/
 │   ├── books/          # Book management UI
 │   ├── borrowing/      # Loans and returns
@@ -25,6 +29,7 @@ LibraryManagementPHP/
 │   └── js/
 │       └── books.js
 ├── index.php
+├── error.php           # Public error page
 ├── library_management.sql
 └── README.md
 ```
@@ -75,7 +80,7 @@ Use `require` (not `require_once`) to render a component more than once, such as
 
 1. Import `library_management.sql` into MySQL using phpMyAdmin or the MySQL client. The script creates `library_management` and adds the roles and a sample book.
 2. Use PHP 8.x with the `mysqli` extension and `mysqlnd`. The database settings in `config/database.php` default to `localhost:3306`, user `root`, and a blank password for local development. Set `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, or `DB_NAME` in the PHP environment if your setup differs.
-3. Run `php -S localhost:8000`. The catalog, book details, login and registration use MySQL. Borrowing, review submission, and the admin management actions are still previews.
+3. Run `php -S localhost:8000`. The catalog, book details, login, registration, profile, loan lists/details, digital documents and feedback submission use MySQL. Book reservation and review submission on the existing catalog/detail screens, loan confirmation/returns/fine settlement, and admin management actions are still previews.
 
 ### Upgrade an existing database
 
@@ -147,7 +152,7 @@ The catalog displays each book once and matches any of its active categories. Bo
 - `auth/register.php`: register a STUDENT account with full name, username (3–50 characters), optional unique email, and a password (at least 6 characters, at most 72 bytes).
 - `auth/login.php`: authenticate an active, non-deleted user with the stored BCrypt password hash. ADMIN and LIBRARIAN are directed to the admin area; STUDENT is directed to the catalog.
 - `auth/logout.php`: ends the current session through a POST form.
-- The public navbar shows the logged-in user's name and logout button. Guests can browse the catalog and open the auth pages; the admin preview requires an active ADMIN or LIBRARIAN account.
+- The public navbar links to the user's profile, active loans, loan history and feedback and shows the logout button. Guests can browse the catalog and open the auth pages; the admin preview requires an active ADMIN or LIBRARIAN account.
 
 For an existing database, check that there are no duplicate non-null email addresses before adding the unique email index (fresh imports already include it):
 
@@ -195,3 +200,35 @@ the fixture or preview state; they do not persist data.
 
 The admin management UI is a prototype: Bootstrap 5.3.8, Bootstrap Icons and the existing
 color overrides. Search and write actions open a preview dialog. Login and role checks protect the preview, but admin management operations (input validation, upload, code verification, database writes) are not implemented. The overdue and profanity toggles only select example rows.
+
+## Public pages ported from the Java application
+
+| Java view / route | PHP entry point |
+| --- | --- |
+| `auth/profile.jsp` | `auth/profile.php` |
+| `borrow/active.jsp` | `borrow/active.php` |
+| `borrow/history.jsp` | `borrow/history.php` |
+| `borrow/detail.jsp` | `borrow/detail.php?id=1` |
+| `/borrow/overdue` | `borrow/overdue.php` (staff only) |
+| `documents/list.jsp` | `documents/index.php` |
+| `documents/upload.jsp` | `documents/upload.php` |
+| `/documents/download/{id}` | `documents/download.php?id=1` |
+| `feedback/list.jsp` | `feedback/index.php` |
+| `error.jsp` | `error.php?status=404` |
+
+These pages share the existing navigation, footer and Bootstrap components. Their layouts use Bootstrap only. No database migration is needed against the current schema.
+
+Students see only their own active loans/history; staff see all records and overdue loans. Pickup/return codes are returned from the query only for the owner, and code search is owner-only. Staff can display their own history using `borrow/history.php?mine=1`. Loan pages are read-only; existing reservation, confirmation, and admin previews are unchanged.
+
+The public digital document catalog is accessible to guests. Sign in to upload; only staff may soft-delete documents from the public catalog. Files are stored in `digital_documents.file_data` rather than an executable web directory. The application allows PDF, DOC and DOCX up to 50 MiB. Enable PHP `fileinfo` and `zip` (for DOCX) in addition to `mysqli` / `mysqlnd`; set `upload_max_filesize=50M`, `post_max_size=55M`, `memory_limit=256M`, and MySQL `max_allowed_packet` to at least 64 MiB to support the maximum upload. Public deployments should also enforce upload rate limits and scan files for malware.
+
+Feedback submission stores only title and text in the existing `feedback` table. The old admin feedback preview still uses demo data; there is no sender identity or submission history shown.
+
+### Manual smoke test
+
+- Browse the catalog and digital documents as a guest; opening profile, loans, feedback or upload should redirect to login.
+- Sign in as a student. Check profile and empty loan views; with sample loan records, confirm the student's own codes appear and accessing another user's detail returns 404.
+- Sign in as a librarian or admin. Confirm the overdue view is accessible and other users' codes stay hidden; students must receive 403 for the overdue view.
+- Upload a small valid PDF and verify search, filter, PDF viewing, file download and download count. Submit a renamed non-document and confirm it is rejected. Verify a student cannot delete a document.
+- Send anonymous feedback and confirm the database row has title/content but no sender ID or name. Refresh the confirmation page; it must not submit again.
+
