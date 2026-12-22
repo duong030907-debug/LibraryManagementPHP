@@ -118,7 +118,7 @@ $books = [
   <?php
   $modalTitle = 'Bản xem trước giao diện';
   $modalMessage = 'Chức năng mượn sách chưa được kết nối với hệ thống. Đây là trang HTML mẫu.';
-  require __DIR__ . '/app/components/modal.php';
+  require __DIR__ . '/app/components/message.php';
   ?>
 
   <?php require __DIR__ . '/app/components/bootstrap-scripts.php'; ?>
