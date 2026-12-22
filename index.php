@@ -1,4 +1,7 @@
 <?php
+require_once __DIR__ . '/app/auth.php';
+$currentUser = authCurrentUser();
+
 require_once __DIR__ . '/app/models/Books.php';
 require_once __DIR__ . '/app/models/Categories.php';
 

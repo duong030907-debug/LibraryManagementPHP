@@ -1,3 +1,18 @@
+<?php
+require_once __DIR__ . '/../auth.php';
+
+$currentUser = authCurrentUser();
+if ($currentUser === null) {
+    authRedirect($basePath . 'auth/login.php');
+}
+if (!authCanManage($currentUser)) {
+    http_response_code(403);
+    $pageTitle = 'Không có quyền truy cập — Thư Viện Sách';
+    $bootstrapOnly = true;
+    require __DIR__ . '/access-denied.php';
+    exit;
+}
+?>
 <!doctype html>
 <html lang="vi">
 <?php require __DIR__ . '/head.php'; ?>
@@ -14,7 +29,8 @@
       </div>
       <div class="d-flex align-items-center gap-3">
         <a class="btn btn-sm btn-outline-primary" href="<?= $basePath ?>index.php"><i class="bi bi-house-door me-1"></i>Trang sách</a>
-        <span class="text-body-secondary small d-none d-md-inline"><i class="bi bi-person-circle me-1"></i>Quản trị viên (mẫu)</span>
+        <span class="text-body-secondary small d-none d-md-inline"><i class="bi bi-person-circle me-1" aria-hidden="true"></i><?= htmlspecialchars($currentUser['full_name'], ENT_QUOTES, 'UTF-8') ?></span>
+        <?php require __DIR__ . '/logout-form.php'; ?>
       </div>
     </nav>
   </header>
@@ -41,6 +57,6 @@
             <h1 class="h2 fw-bold mb-1"><?= htmlspecialchars($pageTitle, ENT_QUOTES, 'UTF-8') ?></h1>
             <?php if (!empty($pageDescription)): ?><p class="text-body-secondary mb-0"><?= htmlspecialchars($pageDescription, ENT_QUOTES, 'UTF-8') ?></p><?php endif; ?>
           </div>
-          <span class="badge bg-primary-subtle text-primary-emphasis"><i class="bi bi-shield-check me-1"></i>ADMIN</span>
+          <span class="badge bg-primary-subtle text-primary-emphasis"><i class="bi bi-shield-check me-1"></i><?= htmlspecialchars($currentUser['role'], ENT_QUOTES, 'UTF-8') ?></span>
         </div>
         <div class="alert alert-light border small py-2" role="note"><i class="bi bi-info-circle me-1"></i>Dữ liệu minh họa. Chưa kết nối cơ sở dữ liệu; các thao tác lưu, tìm kiếm và xác nhận chưa xử lý nghiệp vụ.</div>
