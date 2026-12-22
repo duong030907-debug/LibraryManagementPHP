@@ -4,53 +4,57 @@ require_once __DIR__ . '/Model.php';
 
 class Books extends Model
 {
-    private const SELECT_BOOKS = 'SELECT books.id, books.title, books.author, books.isbn,
-        books.publisher, books.publish_year, books.description,
-        books.available_copies AS available, books.total_copies AS total,
-        categories.id AS category_id, categories.name AS category_name
-        FROM books
-        LEFT JOIN book_categories ON book_categories.book_id = books.id
-        LEFT JOIN categories
-            ON categories.id = book_categories.category_id AND categories.deleted_at IS NULL
-        WHERE books.deleted_at IS NULL';
+    public function edit(
+        int $id,
+        string $isbn,
+        string $title,
+        string $author,
+        ?string $publisher,
+        ?int $publishYear,
+        ?string $description,
+        ?string $imagePath,
+        array $categoryIds
+    ): void {
+        $connection = self::$connection;
+        $connection->begin_transaction();
 
-    public function all(): array
-    {
-        $result = self::$connection->query(self::SELECT_BOOKS . ' ORDER BY books.id, categories.name, categories.id');
+        try {
+            $book = $connection->prepare('SELECT id FROM books WHERE id = ? FOR UPDATE');
+            $book->bind_param('i', $id);
+            $book->execute();
 
-        return $this->collectBooks($result);
-    }
-
-    public function find(int $id): ?array
-    {
-        $statement = self::$connection->prepare(
-            self::SELECT_BOOKS . ' AND books.id = ? ORDER BY categories.name, categories.id'
-        );
-        $statement->bind_param('i', $id);
-        $statement->execute();
-
-        return $this->collectBooks($statement->get_result())[0] ?? null;
-    }
-
-    private function collectBooks(mysqli_result $result): array
-    {
-        $books = [];
-        while ($row = $result->fetch_assoc()) {
-            $id = $row['id'];
-            $categoryId = $row['category_id'];
-            $categoryName = $row['category_name'];
-
-            if (!isset($books[$id])) {
-                unset($row['category_id'], $row['category_name']);
-                $books[$id] = $row;
-                $books[$id]['categories'] = [];
+            if ($book->get_result()->fetch_assoc() === null) {
+                throw new OutOfBoundsException("Book $id does not exist.");
             }
 
-            if ($categoryId !== null) {
-                $books[$id]['categories'][] = ['id' => $categoryId, 'name' => $categoryName];
+            $update = $connection->prepare(
+                'UPDATE books
+                 SET isbn = ?, title = ?, author = ?, publisher = ?, publish_year = ?,
+                     description = ?, image_path = ?
+                 WHERE id = ?'
+            );
+            $update->bind_param('ssssissi', $isbn, $title, $author, $publisher, $publishYear, $description, $imagePath, $id);
+            $update->execute();
+
+            $removeCategories = $connection->prepare('DELETE FROM book_categories WHERE book_id = ?');
+            $removeCategories->bind_param('i', $id);
+            $removeCategories->execute();
+
+            $addCategory = $connection->prepare('INSERT INTO book_categories (book_id, category_id) VALUES (?, ?)');
+            $addCategory->bind_param('ii', $id, $categoryId);
+            foreach (array_unique($categoryIds) as $categoryId) {
+                $addCategory->execute();
             }
+
+            $connection->commit();
+        } catch (Throwable $error) {
+            $connection->rollback();
+            throw $error;
         }
+    }
 
-        return array_values($books);
+    private function allBookWithCategories(mysqli_result $result): array
+    {
+
     }
 }
