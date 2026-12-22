@@ -36,7 +36,7 @@ The UI uses Bootstrap 5.3.8 and Bootstrap Icons, with a small color-only stylesh
 - `app/components/head.php`: metadata, Bootstrap CSS, icons, and the color stylesheet; set `$pageTitle` and `$basePath` when needed.
 - `app/components/navbar.php`: navigation; set `$activePage` to `'books'` or `'documents'` and `$basePath` to `''` for root pages or `'../'` for pages one folder deep.
 - `app/components/breadcrumb.php`: home link and current page; set `$breadcrumbTitle` and `$basePath`.
-- `app/components/book-card.php`: render a card using `$book` (id, title, author, category, publisher, description, available, total) and `$modalId`.
+- `app/components/book-card.php`: render a catalog row from `Books::all()` and use `$modalId` for the borrow preview.
 - `app/components/message.php`: preview/message modal; set `$modalId`, `$modalTitle` and `$modalMessage`.
 - `app/components/footer.php`: shared site footer for public and admin pages.
 - `app/components/bootstrap-scripts.php`: shared Bootstrap JS bundle.
@@ -67,7 +67,7 @@ Use `require` (not `require_once`) to render a component more than once, such as
 
 ## Database setup
 
-1. Import `library_management.sql` into MySQL using phpMyAdmin or the MySQL client. The script creates `library_management` and adds the roles and a sample book.
+1. Import `library_management.sql` into MySQL using phpMyAdmin or the MySQL client. The script creates `library_management` and fills it with demo accounts, a categorized book catalog, borrowing history, downloadable text documents, reviews, and anonymous feedback. Use this seed for local development.
 2. PHP needs the `mysqli` extension with `mysqlnd`. The database settings in `config/database.php` default to `localhost:3306`, user `root`, and a blank password for local development. Set `DB_HOST`, `DB_PORT`, `DB_USER`, `DB_PASSWORD`, or `DB_NAME` in the PHP environment if your setup differs.
 3. Run `php -S localhost:8000`. The catalog and book details read from MySQL. Borrowing, review submission, and the admin pages are still previews.
 
