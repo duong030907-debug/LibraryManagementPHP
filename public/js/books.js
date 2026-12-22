@@ -13,7 +13,7 @@ function filterBooks() {
   let count = 0;
   for (const card of cards) {
     const matches = normalize(card.dataset.search).includes(query)
-      && (!category.value || card.dataset.category === category.value)
+      && (!category.value || card.dataset.categoryIds.split(" ").includes(category.value))
       && (!available.checked || Number(card.dataset.available) > 0);
     card.classList.toggle("d-none", !matches);
     if (matches) count++;

@@ -22,4 +22,3 @@ $fields[] = ['name' => 'notes', 'label' => 'Ghi chú', 'type' => 'textarea', 'va
 require __DIR__ . '/../../app/components/admin-start.php';
 require __DIR__ . '/../../app/components/admin-form.php';
 require __DIR__ . '/../../app/components/admin-end.php';
-?>

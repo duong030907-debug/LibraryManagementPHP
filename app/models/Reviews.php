@@ -8,7 +8,7 @@ class Reviews extends Model
     {
         $statement = self::$connection->prepare(
             'SELECT reviewer_name, rating, comment, review_date FROM reviews
-             WHERE book_id = ? ORDER BY review_date DESC, user_id'
+             WHERE book_id = ? AND deleted_at IS NULL ORDER BY review_date DESC, user_id'
         );
         $statement->bind_param('i', $bookId);
         $statement->execute();

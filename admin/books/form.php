@@ -22,6 +22,10 @@ require __DIR__ . '/../../app/components/admin-start.php';
 require __DIR__ . '/../../app/components/admin-form.php';
 ?>
 <?php if ($editing): ?>
-<section class="card shadow-sm mt-3"><div class="card-body p-4"><h2 class="h5">Ảnh bìa</h2><label for="cover" class="form-label">Chọn ảnh bìa</label><input id="cover" type="file" class="form-control mb-3" accept="image/*"><button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#adminDemoModal"><i class="bi bi-image me-1"></i>Tải ảnh bìa lên</button></div></section>
+    <section class="card shadow-sm mt-3">
+        <div class="card-body p-4">
+            <h2 class="h5">Ảnh bìa</h2><label for="cover" class="form-label">Chọn ảnh bìa</label><input id="cover" type="file" class="form-control mb-3" accept="image/*"><button type="button" class="btn btn-outline-primary" data-bs-toggle="modal" data-bs-target="#adminDemoModal"><i class="bi bi-image me-1"></i>Tải ảnh bìa lên</button>
+        </div>
+    </section>
 <?php endif; ?>
 <?php require __DIR__ . '/../../app/components/admin-end.php'; ?>

@@ -6,6 +6,8 @@ SET NAMES utf8mb4;
 CREATE TABLE IF NOT EXISTS `roles` (
     `id` INT UNSIGNED NOT NULL AUTO_INCREMENT,
     `name` VARCHAR(32) NOT NULL,
+    `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    `deleted_at` TIMESTAMP NULL DEFAULT NULL,
     PRIMARY KEY (`id`),
     UNIQUE KEY `uq_roles_name` (`name`)
 ) ENGINE=InnoDB;
@@ -20,6 +22,7 @@ CREATE TABLE IF NOT EXISTS `users` (
     `active` BOOLEAN NOT NULL DEFAULT TRUE,
     `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    `deleted_at` TIMESTAMP NULL DEFAULT NULL,
     PRIMARY KEY (`id`),
     UNIQUE KEY `uq_users_username` (`username`),
     CONSTRAINT `fk_users_role` FOREIGN KEY (`role_id`) REFERENCES `roles` (`id`)
@@ -30,13 +33,13 @@ CREATE TABLE IF NOT EXISTS `categories` (
     `name` VARCHAR(100) NOT NULL,
     `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    `deleted_at` TIMESTAMP NULL DEFAULT NULL,
     PRIMARY KEY (`id`),
     UNIQUE KEY `uq_categories_name` (`name`)
 ) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS `books` (
     `id` BIGINT NOT NULL AUTO_INCREMENT,
-    `category_id` INT UNSIGNED NULL,
     `isbn` CHAR(13) CHARACTER SET ascii COLLATE ascii_bin NOT NULL,
     `title` VARCHAR(255) NOT NULL,
     `author` VARCHAR(255) NOT NULL,
@@ -53,9 +56,18 @@ CREATE TABLE IF NOT EXISTS `books` (
     `deleted_at` TIMESTAMP NULL DEFAULT NULL,
     PRIMARY KEY (`id`),
     UNIQUE KEY `uq_books_isbn` (`isbn`),
-    CONSTRAINT `chk_books_copies` CHECK (`available_copies` <= `total_copies`),
-    CONSTRAINT `fk_books_category` FOREIGN KEY (`category_id`)
-        REFERENCES `categories` (`id`) ON DELETE SET NULL
+    CONSTRAINT `chk_books_copies` CHECK (`available_copies` <= `total_copies`)
+) ENGINE=InnoDB;
+
+CREATE TABLE IF NOT EXISTS `book_categories` (
+    `book_id` BIGINT NOT NULL,
+    `category_id` INT UNSIGNED NOT NULL,
+    PRIMARY KEY (`book_id`, `category_id`),
+    KEY `idx_book_categories_category` (`category_id`),
+    CONSTRAINT `fk_book_categories_book` FOREIGN KEY (`book_id`)
+        REFERENCES `books` (`id`) ON DELETE CASCADE,
+    CONSTRAINT `fk_book_categories_category` FOREIGN KEY (`category_id`)
+        REFERENCES `categories` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB;
 
 CREATE TABLE IF NOT EXISTS `borrow_records` (
@@ -71,6 +83,8 @@ CREATE TABLE IF NOT EXISTS `borrow_records` (
     `fine_paid` BOOLEAN NOT NULL DEFAULT FALSE,
     `pickup_code` CHAR(5) CHARACTER SET ascii COLLATE ascii_bin NULL,
     `return_code` CHAR(5) CHARACTER SET ascii COLLATE ascii_bin NULL,
+    `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    `deleted_at` TIMESTAMP NULL DEFAULT NULL,
     `open_book_id` BIGINT GENERATED ALWAYS AS (
         CASE WHEN `status` IN ('PENDING', 'ACTIVE') THEN `book_id` ELSE NULL END
     ) STORED,
@@ -98,6 +112,8 @@ CREATE TABLE IF NOT EXISTS `digital_documents` (
     `download_count` BIGINT NOT NULL DEFAULT 0,
     `uploaded_by` BIGINT NULL,
     `uploaded_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    `deleted_at` TIMESTAMP NULL DEFAULT NULL,
     PRIMARY KEY (`id`),
     CONSTRAINT `chk_documents_size` CHECK (`file_size` >= 0),
     CONSTRAINT `chk_documents_downloads` CHECK (`download_count` >= 0),
@@ -112,6 +128,8 @@ CREATE TABLE IF NOT EXISTS `reviews` (
     `rating` TINYINT UNSIGNED NOT NULL,
     `comment` VARCHAR(1000) NOT NULL,
     `review_date` DATE NOT NULL,
+    `updated_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
+    `deleted_at` TIMESTAMP NULL DEFAULT NULL,
     PRIMARY KEY (`user_id`, `book_id`),
     KEY `idx_reviews_book_date` (`book_id`, `review_date`),
     CONSTRAINT `chk_reviews_rating` CHECK (`rating` BETWEEN 1 AND 10),
@@ -125,6 +143,7 @@ CREATE TABLE IF NOT EXISTS `feedback` (
     `content` TEXT NOT NULL,
     `handled_by` VARCHAR(255) NULL,
     `created_at` DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    `deleted_at` TIMESTAMP NULL DEFAULT NULL,
     PRIMARY KEY (`id`)
 ) ENGINE=InnoDB;
 
@@ -135,10 +154,14 @@ ON DUPLICATE KEY UPDATE `id` = `roles`.`id`;
 INSERT INTO `categories` (`name`) VALUES ('Kỹ năng')
 ON DUPLICATE KEY UPDATE `id` = `categories`.`id`;
 
-INSERT INTO `books` (`category_id`, `isbn`, `title`, `author`, `publisher`,
+INSERT INTO `books` (`isbn`, `title`, `author`, `publisher`,
     `description`, `total_copies`, `available_copies`)
-SELECT `id`, '9780671027032', 'How to Win Friends and Influence People',
-    'Dale Carnegie', 'Pocket Books', 'Những nguyên tắc giao tiếp và xây dựng quan hệ.', 8, 8
-FROM `categories`
-WHERE `name` = 'Kỹ năng'
+VALUES ('9780671027032', 'How to Win Friends and Influence People',
+    'Dale Carnegie', 'Pocket Books', 'Những nguyên tắc giao tiếp và xây dựng quan hệ.', 8, 8)
 ON DUPLICATE KEY UPDATE `id` = `books`.`id`;
+
+INSERT INTO `book_categories` (`book_id`, `category_id`)
+SELECT `books`.`id`, `categories`.`id`
+FROM `books` CROSS JOIN `categories`
+WHERE `books`.`isbn` = '9780671027032' AND `categories`.`name` = 'Kỹ năng'
+ON DUPLICATE KEY UPDATE `book_id` = `book_categories`.`book_id`;

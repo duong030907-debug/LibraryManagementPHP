@@ -6,7 +6,7 @@ class Categories extends Model
 {
     public function all(): array
     {
-        return self::$connection->query('SELECT id, name FROM categories ORDER BY name')
+        return self::$connection->query('SELECT id, name FROM categories WHERE deleted_at IS NULL ORDER BY name')
             ->fetch_all(MYSQLI_ASSOC);
     }
 }

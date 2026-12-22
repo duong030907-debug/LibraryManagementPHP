@@ -1,27 +1,35 @@
 <?php
-// Expects $book: id, title, author, category, publisher, description, available, total.
+// Expects $book: id, title, author, categories, publisher, description, available, total.
 $title = htmlspecialchars($book['title'], ENT_QUOTES, 'UTF-8');
 $author = htmlspecialchars($book['author'], ENT_QUOTES, 'UTF-8');
-$categoryName = htmlspecialchars($book['category'] ?? '', ENT_QUOTES, 'UTF-8');
+$categoryIds = implode(' ', array_column($book['categories'], 'id'));
+$categoryNames = htmlspecialchars(implode(', ', array_column($book['categories'], 'name')), ENT_QUOTES, 'UTF-8');
 $publisher = htmlspecialchars($book['publisher'] ?? '', ENT_QUOTES, 'UTF-8');
 $description = htmlspecialchars($book['description'] ?? '', ENT_QUOTES, 'UTF-8');
 $availableCopies = (int) $book['available'];
 $totalCopies = (int) $book['total'];
 ?>
-<article class="col" data-book data-category="<?= $categoryName ?>" data-available="<?= $availableCopies ?>" data-search="<?= $title ?> <?= $author ?> <?= $categoryName ?>">
+<article class="col" data-book data-category-ids="<?= $categoryIds ?>" data-available="<?= $availableCopies ?>" data-search="<?= $title ?> <?= $author ?> <?= $categoryNames ?>">
   <div class="card h-100 shadow-sm rounded-3 overflow-hidden" data-card>
     <div class="bg-dark text-warning py-5 px-3 text-center flex-shrink-0" data-cover>
       <div class="ratio ratio-1x1">
         <div class="d-flex flex-column align-items-center justify-content-center">
           <p class="small text-uppercase mb-3" data-cover-meta><?= $author ?></p>
           <p class="fs-4 fw-semibold lh-sm mb-2" data-cover-title><?= $title ?></p>
-          <p class="small text-uppercase mb-0" data-cover-meta><?= $categoryName ?></p>
+          <p class="small text-uppercase mb-0" data-cover-meta><?= $categoryNames ?></p>
           <p class="small mb-0 mt-3" data-cover-meta><?= $publisher ?></p>
         </div>
       </div>
     </div>
     <div class="card-body p-3 p-xl-4 d-flex flex-column">
-      <div class="mb-2"><span class="badge bg-primary-subtle text-primary-emphasis"><?= $categoryName ?></span></div>
+      <div class="mb-2 d-flex flex-wrap gap-1">
+        <?php foreach ($book['categories'] as $bookCategory): ?>
+          <span class="badge bg-primary-subtle text-primary-emphasis"><?= htmlspecialchars($bookCategory['name'], ENT_QUOTES, 'UTF-8') ?></span>
+        <?php endforeach; ?>
+        <?php if (!$book['categories']): ?>
+          <span class="badge bg-primary-subtle text-primary-emphasis">Chưa phân loại</span>
+        <?php endif; ?>
+      </div>
       <h2 class="h6 fw-bold card-title"><?= $title ?></h2>
       <p class="small text-body-secondary mb-3"><i class="bi bi-person me-1" aria-hidden="true"></i><?= $author ?></p>
       <p class="card-text small text-body-secondary mb-3"><?= $description ?></p>

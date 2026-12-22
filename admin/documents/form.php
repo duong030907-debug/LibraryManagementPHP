@@ -17,4 +17,3 @@ $fields = [
 require __DIR__ . '/../../app/components/admin-start.php';
 require __DIR__ . '/../../app/components/admin-form.php';
 require __DIR__ . '/../../app/components/admin-end.php';
-?>

@@ -68,7 +68,7 @@ $categories = (new Categories())->all();
             <option value="">Tất cả thể loại</option>
             <?php foreach ($categories as $category): ?>
               <?php $name = htmlspecialchars($category['name'], ENT_QUOTES, 'UTF-8'); ?>
-              <option value="<?= $name ?>"><?= $name ?></option>
+              <option value="<?= (int) $category['id'] ?>"><?= $name ?></option>
             <?php endforeach; ?>
           </select>
         </div>

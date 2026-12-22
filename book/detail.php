@@ -14,7 +14,8 @@ if ($book === null) {
     $reviewCount = count($reviews);
     $title = htmlspecialchars($book['title'], ENT_QUOTES, 'UTF-8');
     $author = htmlspecialchars($book['author'], ENT_QUOTES, 'UTF-8');
-    $category = htmlspecialchars($book['category'] ?? 'Chưa phân loại', ENT_QUOTES, 'UTF-8');
+    $categoryNames = array_column($book['categories'], 'name');
+    $categoryLabel = htmlspecialchars($categoryNames ? implode(', ', $categoryNames) : 'Chưa phân loại', ENT_QUOTES, 'UTF-8');
     $publisher = htmlspecialchars($book['publisher'] ?? 'Chưa cập nhật', ENT_QUOTES, 'UTF-8');
 }
 
@@ -53,13 +54,17 @@ $modalMessage = 'Chức năng mượn sách chưa được kết nối với h�
           <div>
             <p class="small text-uppercase mb-3"><?= $author ?></p>
             <p class="fs-4 fw-semibold lh-sm mb-2"><?= $title ?></p>
-            <p class="small text-uppercase mb-0"><?= $category ?></p>
+            <p class="small text-uppercase mb-0"><?= $categoryLabel ?></p>
             <p class="small mt-3 mb-0"><?= $publisher ?></p>
           </div>
         </div>
         <div class="col-md-8">
           <div class="card-body p-4">
-            <span class="badge text-bg-primary mb-2"><?= $category ?></span>
+            <div class="d-flex flex-wrap gap-1 mb-2">
+              <?php foreach ($categoryNames ?: ['Chưa phân loại'] as $categoryName): ?>
+                <span class="badge text-bg-primary"><?= htmlspecialchars($categoryName, ENT_QUOTES, 'UTF-8') ?></span>
+              <?php endforeach; ?>
+            </div>
             <h2 class="h4" id="book-info">Thông tin sách</h2>
             <dl class="row mb-3">
               <dt class="col-sm-5">ISBN-13</dt>
