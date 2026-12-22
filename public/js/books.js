@@ -1,4 +1,5 @@
 const books = document.getElementById("books");
+const groups = [...books.querySelectorAll("[data-book-group]")];
 const cards = [...books.querySelectorAll("[data-book]")];
 const search = document.getElementById("search");
 const category = document.getElementById("category");
@@ -10,23 +11,32 @@ const normalize = text => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").
 
 function filterBooks() {
   const query = normalize(search.value.trim());
-  let count = 0;
-  for (const card of cards) {
-    const matches = normalize(card.dataset.search).includes(query)
-      && (!category.value || card.dataset.categoryIds.split(" ").includes(category.value))
-      && (!available.checked || Number(card.dataset.available) > 0);
-    card.classList.toggle("d-none", !matches);
-    if (matches) count++;
+  const matchingBooks = new Set();
+  for (const group of groups) {
+    const matchesCategory = !category.value || group.dataset.bookGroup === category.value;
+    let hasMatches = false;
+    for (const card of group.querySelectorAll("[data-book]")) {
+      const matches = matchesCategory && normalize(card.dataset.search).includes(query)
+        && (!available.checked || Number(card.dataset.available) > 0);
+      card.classList.toggle("d-none", !matches);
+      if (matches) {
+        matchingBooks.add(card.dataset.book);
+        hasMatches = true;
+      }
+    }
+    group.classList.toggle("d-none", !hasMatches);
   }
-  document.getElementById("count").textContent = count + " cuốn sách";
-  document.getElementById("empty").classList.toggle("d-none", count !== 0);
+  document.getElementById("count").textContent = matchingBooks.size + " cuốn sách";
+  document.getElementById("empty").classList.toggle("d-none", matchingBooks.size !== 0);
 }
 
 function setView(list) {
-  books.classList.toggle("row-cols-md-2", !list);
-  books.classList.toggle("row-cols-lg-3", !list);
-  books.classList.toggle("g-4", !list);
-  books.classList.toggle("g-3", list);
+  for (const grid of books.querySelectorAll("[data-book-grid]")) {
+    grid.classList.toggle("row-cols-md-2", !list);
+    grid.classList.toggle("row-cols-lg-3", !list);
+    grid.classList.toggle("g-4", !list);
+    grid.classList.toggle("g-3", list);
+  }
   for (const item of cards) {
     item.querySelector("[data-card]").classList.toggle("flex-sm-row", list);
     const cover = item.querySelector("[data-cover]");

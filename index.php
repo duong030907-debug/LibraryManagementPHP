@@ -13,6 +13,23 @@ $modalId = 'demoModal';
 
 $books = (new Books())->all();
 $categories = (new Categories())->all();
+
+$booksByCategory = [];
+$uncategorizedBooks = [];
+foreach ($books as $book) {
+    if (!$book['categories']) {
+        $uncategorizedBooks[] = $book;
+    }
+    foreach ($book['categories'] as $bookCategory) {
+        $booksByCategory[$bookCategory['id']][] = $book;
+    }
+}
+
+$bookGroups = $categories;
+if ($uncategorizedBooks) {
+    $bookGroups[] = ['id' => 'uncategorized', 'name' => 'Chưa phân loại'];
+    $booksByCategory['uncategorized'] = $uncategorizedBooks;
+}
 ?>
 <!doctype html>
 <html lang="vi">
@@ -95,13 +112,28 @@ $categories = (new Categories())->all();
       </div>
     </div>
 
-    <div id="books" class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
-      <?php foreach ($books as $book): ?>
-        <?php require __DIR__ . '/app/components/book-card.php'; ?>
+    <div id="books">
+      <?php foreach ($bookGroups as $group): ?>
+        <?php
+        $groupBooks = $booksByCategory[$group['id']] ?? [];
+        if (!$groupBooks) {
+            continue;
+        }
+        $groupId = htmlspecialchars((string) $group['id'], ENT_QUOTES, 'UTF-8');
+        $groupName = htmlspecialchars($group['name'], ENT_QUOTES, 'UTF-8');
+        ?>
+        <section class="mb-4" data-book-group="<?= $groupId ?>" aria-labelledby="book-group-<?= $groupId ?>">
+          <h2 id="book-group-<?= $groupId ?>" class="h5 mb-3"><?= $groupName ?></h2>
+          <div class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4" data-book-grid>
+            <?php foreach ($groupBooks as $book): ?>
+              <?php require __DIR__ . '/app/components/book-card.php'; ?>
+            <?php endforeach; ?>
+          </div>
+        </section>
       <?php endforeach; ?>
     </div>
 
-    <div id="empty" class="text-center py-5 d-none">
+    <div id="empty" class="text-center py-5<?= $books ? ' d-none' : '' ?>">
       <i class="bi bi-search display-5 text-secondary" aria-hidden="true"></i>
       <h2 class="h5 mt-3">Không tìm thấy sách phù hợp</h2>
       <p class="text-body-secondary">Thử từ khóa hoặc thể loại khác.</p>

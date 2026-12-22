@@ -2,7 +2,6 @@
 // Expects a catalog row from Books::all() and a $modalId.
 $title = htmlspecialchars($book['title'], ENT_QUOTES, 'UTF-8');
 $author = htmlspecialchars($book['author'], ENT_QUOTES, 'UTF-8');
-$categoryIds = htmlspecialchars(implode(' ', array_column($book['categories'], 'id')), ENT_QUOTES, 'UTF-8');
 $categoryNames = htmlspecialchars(implode(', ', array_column($book['categories'], 'name')), ENT_QUOTES, 'UTF-8');
 $publication = htmlspecialchars(implode(' · ', array_filter([
     $book['publisher'] ?? '',
@@ -13,7 +12,7 @@ $description = htmlspecialchars($book['description'] ?? '', ENT_QUOTES, 'UTF-8')
 $availableCopies = (int) $book['available'];
 $totalCopies = (int) $book['total'];
 ?>
-<article class="col" data-book data-category-ids="<?= $categoryIds ?>" data-available="<?= $availableCopies ?>" data-search="<?= $title ?> <?= $author ?> <?= $categoryNames ?>">
+<article class="col" data-book="<?= (int) $book['id'] ?>" data-available="<?= $availableCopies ?>" data-search="<?= $title ?> <?= $author ?> <?= $categoryNames ?>">
   <div class="card h-100 shadow-sm rounded-3 overflow-hidden" data-card>
     <div class="bg-dark text-warning py-5 px-3 text-center flex-shrink-0" data-cover>
       <div class="ratio ratio-1x1">
@@ -32,7 +31,7 @@ $totalCopies = (int) $book['total'];
           <span class="badge bg-primary-subtle text-primary-emphasis">Chưa phân loại</span>
         <?php endif; ?>
       </div>
-      <h2 class="h6 fw-bold card-title text-break"><?= $title ?></h2>
+      <h3 class="h6 fw-bold card-title text-break"><?= $title ?></h3>
       <p class="small text-body-secondary mb-2"><i class="bi bi-person me-1" aria-hidden="true"></i><?= $author ?></p>
       <?php if ($publication !== ''): ?>
         <p class="small text-body-secondary mb-2"><?= $publication ?></p>

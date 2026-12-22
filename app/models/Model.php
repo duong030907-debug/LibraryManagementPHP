@@ -17,11 +17,16 @@ class Model{
     public function all()
     {
 
-    $sql = self::$connection->prepare("SELECT * FROM `{$this-> table}`");
+    $sql = self::$connection->prepare($this->allQuery());
 
     $sql->execute();
 
     return $sql->get_result()->fetch_all(MYSQLI_ASSOC);
+    }
+
+    protected function allQuery(): string
+    {
+        return "SELECT * FROM `{$this->table}`";
     }
 
     public function find($id)

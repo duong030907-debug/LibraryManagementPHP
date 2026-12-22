@@ -16,12 +16,12 @@ class Books extends Model
 
     public function all(): array
     {
-        $statement = self::$connection->prepare(
-            self::SELECT_BOOKS . ' ORDER BY books.id, categories.name, categories.id'
-        );
-        $statement->execute();
+        return $this->allBookWithCategories(parent::all());
+    }
 
-        return $this->allBookWithCategories($statement->get_result());
+    protected function allQuery(): string
+    {
+        return self::SELECT_BOOKS . ' ORDER BY books.id, categories.name, categories.id';
     }
 
     public function find($id): ?array
@@ -32,7 +32,9 @@ class Books extends Model
         $statement->bind_param('i', $id);
         $statement->execute();
 
-        return $this->allBookWithCategories($statement->get_result())[0] ?? null;
+        $rows = $statement->get_result()->fetch_all(MYSQLI_ASSOC);
+
+        return $this->allBookWithCategories($rows)[0] ?? null;
     }
 
     public function edit(
@@ -94,10 +96,10 @@ class Books extends Model
         }
     }
 
-    private function allBookWithCategories(mysqli_result $result): array
+    private function allBookWithCategories(array $rows): array
     {
         $books = [];
-        while ($row = $result->fetch_assoc()) {
+        foreach ($rows as $row) {
             $id = $row['id'];
             $categoryId = $row['category_id'];
             $categoryName = $row['category_name'];
