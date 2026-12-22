@@ -5,7 +5,13 @@
 ```text
 LibraryManagementPHP/
 ├── admin/
-│   └── books/          # Future book administration
+│   ├── books/          # Book management UI
+│   ├── borrowing/      # Loans and returns
+│   ├── users/          # Accounts and history
+│   ├── documents/      # Digital documents
+│   ├── feedback/       # Anonymous feedback
+│   ├── reviews/        # Comment moderation
+│   └── reports.php     # Admin reports
 ├── app/
 │   ├── components/     # Shared PHP UI templates
 │   └── models/         # Future data models
@@ -57,3 +63,31 @@ $basePath = '';
 Use `require` (not `require_once`) to render a component more than once, such as the book cards in `index.php`.
 
 Run the prototype locally using `php -S localhost:8000`. The catalog uses sample data; no database or authentication is implemented.
+
+## Admin UI preview
+
+Open `admin/index.php` (or the **Quản trị** link in the catalog).
+The admin UI is based on the Java application's
+[FEATURES.md](https://github.com/duong030907-debug/LibraryManagement/blob/main/FEATURES.md)
+and its current JSP admin views.
+
+| Section | PHP entry point |
+| --- | --- |
+| Reports and weekly borrowing statistics | `admin/reports.php` |
+| Book inventory and add/edit forms | `admin/books/index.php`, `form.php` |
+| Borrowing, returns, overdue records, code dialogs and fines | `admin/borrowing/index.php`, `form.php`, `detail.php` |
+| Users, roles and borrowing history | `admin/users/index.php`, `form.php`, `history.php` |
+| Digital documents and upload/edit UI | `admin/documents/index.php`, `form.php` |
+| Anonymous feedback | `admin/feedback/index.php` |
+| Reviews and profanity-filter preview | `admin/reviews/index.php` |
+
+Shared admin templates in `app/components/`: `admin-start.php`, `admin-end.php`,
+`admin-sidebar.php`, `admin-search.php`, `admin-form.php`, `admin-field.php`,
+`admin-status.php`, `admin-stat-card.php` and `admin-code-modal.php`.
+`admin-demo-data.php` provides static fixtures. Query parameters only choose
+the fixture or preview state; they do not persist data.
+
+This is a UI prototype: Bootstrap 5.3.8, Bootstrap Icons and the existing
+color overrides. Search and write actions open a preview dialog; no authentication,
+authorization, input validation, upload, code verification, or database implementation
+is included. The overdue and profanity toggles only select example rows.

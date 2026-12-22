@@ -12,6 +12,7 @@
       <ul class="navbar-nav gap-md-2 me-auto mb-3 mb-md-0">
         <li class="nav-item"><a class="nav-link<?= ($activePage ?? '') === 'books' ? ' active' : '' ?>"<?= ($activePage ?? '') === 'books' ? ' aria-current="page"' : '' ?> href="<?= $navBase ?>index.php"><i class="bi bi-journals me-2" aria-hidden="true"></i>Sách</a></li>
         <li class="nav-item"><a class="nav-link<?= ($activePage ?? '') === 'documents' ? ' active' : '' ?>"<?= ($activePage ?? '') === 'documents' ? ' aria-current="page"' : '' ?> href="<?= $navBase ?>documents/index.php"><i class="bi bi-file-earmark-text me-2" aria-hidden="true"></i>Tài liệu số</a></li>
+        <li class="nav-item"><a class="nav-link" href="<?= $navBase ?>admin/index.php"><i class="bi bi-shield-check me-2" aria-hidden="true"></i>Quản trị</a></li>
       </ul>
       <div class="d-flex gap-2">
         <a class="btn btn-outline-primary" href="<?= $navBase ?>auth/login.php">Đăng nhập</a>
