@@ -20,12 +20,12 @@ $books = [
 ?>
 <!doctype html>
 <html lang="vi">
-<?php require __DIR__ . '/components/head.php'; ?>
+<?php require __DIR__ . '/app/components/head.php'; ?>
 <body class="bg-body-tertiary min-vh-100 d-flex flex-column">
-  <?php require __DIR__ . '/components/navbar.php'; ?>
+  <?php require __DIR__ . '/app/components/navbar.php'; ?>
 
   <main class="container flex-grow-1 pb-5">
-    <?php require __DIR__ . '/components/breadcrumb.php'; ?>
+    <?php require __DIR__ . '/app/components/breadcrumb.php'; ?>
 
     <section class="mb-4">
       <h1 class="h2 fw-bold mb-2">Khám phá kho sách</h1>
@@ -104,7 +104,7 @@ $books = [
 
     <div id="books" class="row row-cols-1 row-cols-md-2 row-cols-lg-3 g-4">
       <?php foreach ($books as $book): ?>
-        <?php require __DIR__ . '/components/book-card.php'; ?>
+        <?php require __DIR__ . '/app/components/book-card.php'; ?>
       <?php endforeach; ?>
     </div>
 
@@ -118,10 +118,10 @@ $books = [
   <?php
   $modalTitle = 'Bản xem trước giao diện';
   $modalMessage = 'Chức năng mượn sách chưa được kết nối với hệ thống. Đây là trang HTML mẫu.';
-  require __DIR__ . '/components/modal.php';
+  require __DIR__ . '/app/components/modal.php';
   ?>
 
-  <?php require __DIR__ . '/components/bootstrap-scripts.php'; ?>
-  <script src="assets/js/books.js"></script>
+  <?php require __DIR__ . '/app/components/bootstrap-scripts.php'; ?>
+  <script src="public/js/books.js"></script>
 </body>
 </html>

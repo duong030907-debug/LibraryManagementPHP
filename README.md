@@ -1,15 +1,36 @@
 # LibraryManagementPHP
 
+## Project structure
+
+```text
+LibraryManagementPHP/
+├── admin/
+│   └── books/          # Future book administration
+├── app/
+│   ├── components/     # Shared PHP UI templates
+│   └── models/         # Future data models
+├── config/             # Future database configuration
+├── public/
+│   ├── css/            # Reserved; Bootstrap only for now
+│   ├── images/
+│   └── js/
+│       └── books.js
+├── index.php
+└── README.md
+```
+
+This follows the BE1_DB directory layout, using books instead of products. Empty directories are tracked with `.gitkeep` until they are needed.
+
 ## Reusable PHP components
 
 The UI uses Bootstrap 5.3.8 and Bootstrap Icons, without custom CSS or a PHP framework.
 
-- `components/head.php`: metadata, Bootstrap CSS and icons; set `$pageTitle`.
-- `components/navbar.php`: navigation; set `$activePage` to `'books'` or `'documents'` and `$basePath` to `''` for root pages or `'../'` for pages one folder deep.
-- `components/breadcrumb.php`: home link and current page; set `$breadcrumbTitle` and `$basePath`.
-- `components/book-card.php`: render a card using `$book` (title, author, category, publisher, description, available, total) and `$modalId`.
-- `components/modal.php`: preview/message modal; set `$modalId`, `$modalTitle` and `$modalMessage`.
-- `components/bootstrap-scripts.php`: shared Bootstrap JS bundle.
+- `app/components/head.php`: metadata, Bootstrap CSS and icons; set `$pageTitle`.
+- `app/components/navbar.php`: navigation; set `$activePage` to `'books'` or `'documents'` and `$basePath` to `''` for root pages or `'../'` for pages one folder deep.
+- `app/components/breadcrumb.php`: home link and current page; set `$breadcrumbTitle` and `$basePath`.
+- `app/components/book-card.php`: render a card using `$book` (title, author, category, publisher, description, available, total) and `$modalId`.
+- `app/components/modal.php`: preview/message modal; set `$modalId`, `$modalTitle` and `$modalMessage`.
+- `app/components/bootstrap-scripts.php`: shared Bootstrap JS bundle.
 
 Example (from a root-level page):
 
@@ -21,13 +42,13 @@ $basePath = '';
 ?>
 <!doctype html>
 <html lang="vi">
-<?php require __DIR__ . '/components/head.php'; ?>
+<?php require __DIR__ . '/app/components/head.php'; ?>
 <body>
-    <?php require __DIR__ . '/components/navbar.php'; ?>
+    <?php require __DIR__ . '/app/components/navbar.php'; ?>
     <main class="container">
         <!-- Page content -->
     </main>
-    <?php require __DIR__ . '/components/bootstrap-scripts.php'; ?>
+    <?php require __DIR__ . '/app/components/bootstrap-scripts.php'; ?>
 </body>
 </html>
 ```
