@@ -1,0 +1,113 @@
+/* Library palette: color overrides for Bootstrap 5.3.8. */
+:root,
+[data-bs-theme="light"] {
+    --bs-primary: #2463eb;
+    --bs-primary-rgb: 36, 99, 235;
+    --bs-primary-text-emphasis: #315892;
+    --bs-primary-bg-subtle: #eff3ff;
+    --bs-primary-border-subtle: #dce4f3;
+
+    --bs-body-color: #26354a;
+    --bs-body-color-rgb: 38, 53, 74;
+    --bs-secondary-color: #65717e;
+    --bs-secondary-color-rgb: 101, 113, 126;
+    --bs-tertiary-bg: #f8f9fd;
+    --bs-tertiary-bg-rgb: 248, 249, 253;
+    --bs-border-color: #e3e8ef;
+    --bs-border-color-translucent: rgba(38, 53, 74, .10);
+
+    --bs-success: #387961;
+    --bs-success-rgb: 56, 121, 97;
+    --bs-link-color: #2463eb;
+    --bs-link-color-rgb: 36, 99, 235;
+    --bs-link-hover-color: #1d4ed8;
+    --bs-link-hover-color-rgb: 29, 78, 216;
+    --bs-focus-ring-color: rgba(36, 99, 235, .25);
+}
+
+/* Solid and pastel action buttons. */
+.btn-primary {
+    --bs-btn-bg: var(--bs-primary);
+    --bs-btn-border-color: var(--bs-primary);
+    --bs-btn-hover-bg: #1d4ed8;
+    --bs-btn-hover-border-color: #1d4ed8;
+    --bs-btn-active-bg: #1946c1;
+    --bs-btn-active-border-color: #1946c1;
+    --bs-btn-disabled-bg: var(--bs-primary);
+    --bs-btn-disabled-border-color: var(--bs-primary);
+    --bs-btn-focus-shadow-rgb: var(--bs-primary-rgb);
+}
+
+.btn-outline-primary {
+    --bs-btn-color: #205bc5;
+    --bs-btn-bg: #ecf3fe;
+    --bs-btn-border-color: #ecf3fe;
+    --bs-btn-hover-color: #184eb0;
+    --bs-btn-hover-bg: #e0ebff;
+    --bs-btn-hover-border-color: #e0ebff;
+    --bs-btn-active-color: #184eb0;
+    --bs-btn-active-bg: #d5e4ff;
+    --bs-btn-active-border-color: #c3d7fa;
+    --bs-btn-disabled-color: #205bc5;
+    --bs-btn-disabled-bg: #ecf3fe;
+    --bs-btn-disabled-border-color: #ecf3fe;
+    --bs-btn-focus-shadow-rgb: var(--bs-primary-rgb);
+}
+
+/* Navigation and the catalog view switch. */
+.navbar {
+    --bs-navbar-color: var(--bs-secondary-color);
+    --bs-navbar-hover-color: var(--bs-primary);
+    --bs-navbar-active-color: var(--bs-body-color);
+}
+
+.navbar-brand {
+    --bs-primary-text-emphasis: #243b53;
+}
+
+.btn-group .btn-outline-primary {
+    --bs-btn-color: var(--bs-secondary-color);
+    --bs-btn-bg: transparent;
+    --bs-btn-border-color: transparent;
+    --bs-btn-active-color: #205bc5;
+    --bs-btn-active-bg: #ffffff;
+    --bs-btn-active-border-color: var(--bs-border-color);
+}
+
+.form-check-input:checked {
+    background-color: var(--bs-primary);
+    border-color: var(--bs-primary);
+}
+
+/* Covers use existing Bootstrap bg-dark and text-warning utilities.
+   Scope the RGB variables to the covers rather than changing dark/warning globally. */
+[data-cover] {
+    --bs-dark-rgb: 40, 78, 84;
+    --bs-warning-rgb: 246, 227, 177;
+}
+
+[data-category="Tiểu thuyết"] [data-cover] {
+    --bs-dark-rgb: 236, 231, 224;
+    --bs-warning-rgb: 55, 61, 65;
+}
+
+[data-category="Lập trình"] [data-cover] {
+    --bs-dark-rgb: 224, 234, 240;
+    --bs-warning-rgb: 49, 87, 109;
+}
+
+/* Category badge colors. */
+[data-category="Kỹ năng"] .badge {
+    --bs-primary-bg-subtle: #f5f1fb;
+    --bs-primary-text-emphasis: #685687;
+}
+
+[data-category="Tiểu thuyết"] .badge {
+    --bs-primary-bg-subtle: #edf5fb;
+    --bs-primary-text-emphasis: #436c83;
+}
+
+[data-category="Lập trình"] .badge {
+    --bs-primary-bg-subtle: #fdf3e8;
+    --bs-primary-text-emphasis: #85601e;
+}
