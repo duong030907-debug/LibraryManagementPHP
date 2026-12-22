@@ -1,22 +1,15 @@
 <?php
+require_once __DIR__ . '/app/models/Books.php';
+require_once __DIR__ . '/app/models/Categories.php';
+
 $pageTitle = 'Khám phá kho sách — Thư Viện Sách';
 $activePage = 'books';
 $breadcrumbTitle = 'Sách';
 $basePath = '';
 $modalId = 'demoModal';
 
-// Sample data only; replace with database results when the backend is ready.
-$books = [
-    [
-        'title' => 'How to Win Friends and Influence People',
-        'author' => 'Dale Carnegie',
-        'category' => 'Kỹ năng',
-        'publisher' => 'Pocket Books',
-        'description' => 'Những nguyên tắc giao tiếp và xây dựng quan hệ.',
-        'available' => 6,
-        'total' => 8,
-    ],
-];
+$books = (new Books())->all();
+$categories = (new Categories())->all();
 ?>
 <!doctype html>
 <html lang="vi">
@@ -73,13 +66,10 @@ $books = [
           <label class="visually-hidden" for="category">Thể loại</label>
           <select id="category" class="form-select">
             <option value="">Tất cả thể loại</option>
-            <option>Kỹ năng</option>
-            <option>Tiểu thuyết</option>
-            <option>Lập trình</option>
-            <option>Phát triển bản thân</option>
-            <option>Kinh doanh</option>
-            <option>Khoa học</option>
-            <option>Lịch sử</option>
+            <?php foreach ($categories as $category): ?>
+              <?php $name = htmlspecialchars($category['name'], ENT_QUOTES, 'UTF-8'); ?>
+              <option value="<?= $name ?>"><?= $name ?></option>
+            <?php endforeach; ?>
           </select>
         </div>
         <div class="col-12 col-md-5 col-lg-3">
@@ -119,7 +109,7 @@ $books = [
 
   <?php
   $modalTitle = 'Bản xem trước giao diện';
-  $modalMessage = 'Chức năng mượn sách chưa được kết nối với hệ thống. Đây là trang HTML mẫu.';
+  $modalMessage = 'Chức năng mượn sách chưa được kết nối với hệ thống.';
   require __DIR__ . '/app/components/message.php';
   ?>
 

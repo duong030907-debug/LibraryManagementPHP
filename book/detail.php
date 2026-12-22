@@ -1,5 +1,23 @@
 <?php
-$pageTitle = 'Chi tiết sách — Thư Viện Sách';
+require_once __DIR__ . '/../app/models/Books.php';
+require_once __DIR__ . '/../app/models/Reviews.php';
+
+$id = filter_input(INPUT_GET, 'id', FILTER_VALIDATE_INT, ['options' => ['min_range' => 1]]);
+$book = $id ? (new Books())->find($id) : null;
+
+if ($book === null) {
+    http_response_code(404);
+    $pageTitle = 'Không tìm thấy sách — Thư Viện Sách';
+} else {
+    $pageTitle = $book['title'] . ' — Thư Viện Sách';
+    $reviews = (new Reviews())->forBook($id);
+    $reviewCount = count($reviews);
+    $title = htmlspecialchars($book['title'], ENT_QUOTES, 'UTF-8');
+    $author = htmlspecialchars($book['author'], ENT_QUOTES, 'UTF-8');
+    $category = htmlspecialchars($book['category'] ?? 'Chưa phân loại', ENT_QUOTES, 'UTF-8');
+    $publisher = htmlspecialchars($book['publisher'] ?? 'Chưa cập nhật', ENT_QUOTES, 'UTF-8');
+}
+
 $activePage = 'books';
 $breadcrumbTitle = 'Chi tiết sách';
 $basePath = '../';
@@ -17,10 +35,14 @@ $modalMessage = 'Chức năng mượn sách chưa được kết nối với h�
   <main class="container flex-grow-1 pb-5">
     <?php require __DIR__ . '/../app/components/breadcrumb.php'; ?>
 
+    <?php if ($book === null): ?>
+      <h1 class="h2 fw-bold mb-3">Không tìm thấy sách</h1>
+      <a class="btn btn-outline-secondary" href="../index.php">Quay lại kho sách</a>
+    <?php else: ?>
     <header class="d-flex flex-wrap justify-content-between align-items-center gap-3 mb-4">
       <div>
-        <h1 class="h2 fw-bold mb-2">How to Win Friends and Influence People</h1>
-        <p class="text-body-secondary mb-0">Dale Carnegie</p>
+        <h1 class="h2 fw-bold mb-2"><?= $title ?></h1>
+        <p class="text-body-secondary mb-0"><?= $author ?></p>
       </div>
       <a class="btn btn-outline-secondary" href="../index.php">Quay lại kho sách</a>
     </header>
@@ -29,35 +51,35 @@ $modalMessage = 'Chức năng mượn sách chưa được kết nối với h�
       <div class="row g-0">
         <div class="col-md-4 bg-dark text-warning d-flex align-items-center justify-content-center text-center p-5">
           <div>
-            <p class="small text-uppercase mb-3">Dale Carnegie</p>
-            <p class="fs-4 fw-semibold lh-sm mb-2">How to Win Friends and Influence People</p>
-            <p class="small text-uppercase mb-0">Kỹ năng</p>
-            <p class="small mt-3 mb-0">Pocket Books</p>
+            <p class="small text-uppercase mb-3"><?= $author ?></p>
+            <p class="fs-4 fw-semibold lh-sm mb-2"><?= $title ?></p>
+            <p class="small text-uppercase mb-0"><?= $category ?></p>
+            <p class="small mt-3 mb-0"><?= $publisher ?></p>
           </div>
         </div>
         <div class="col-md-8">
           <div class="card-body p-4">
-            <span class="badge text-bg-primary mb-2">Kỹ năng</span>
+            <span class="badge text-bg-primary mb-2"><?= $category ?></span>
             <h2 class="h4" id="book-info">Thông tin sách</h2>
             <dl class="row mb-3">
               <dt class="col-sm-5">ISBN-13</dt>
-              <dd class="col-sm-7">Chưa xác minh</dd>
+              <dd class="col-sm-7"><?= htmlspecialchars($book['isbn'], ENT_QUOTES, 'UTF-8') ?></dd>
               <dt class="col-sm-5">Mã nội bộ</dt>
-              <dd class="col-sm-7">#1</dd>
+              <dd class="col-sm-7">#<?= (int) $book['id'] ?></dd>
               <dt class="col-sm-5">Tác giả</dt>
-              <dd class="col-sm-7">Dale Carnegie</dd>
+              <dd class="col-sm-7"><?= $author ?></dd>
               <dt class="col-sm-5">Nhà xuất bản</dt>
-              <dd class="col-sm-7">Pocket Books</dd>
+              <dd class="col-sm-7"><?= $publisher ?></dd>
               <dt class="col-sm-5">Năm xuất bản</dt>
-              <dd class="col-sm-7">Chưa cập nhật</dd>
+              <dd class="col-sm-7"><?= $book['publish_year'] === null ? 'Chưa cập nhật' : (int) $book['publish_year'] ?></dd>
               <dt class="col-sm-5">Số lượng</dt>
-              <dd class="col-sm-7">6/8 bản còn sẵn</dd>
+              <dd class="col-sm-7"><?= (int) $book['available'] ?>/<?= (int) $book['total'] ?> bản còn sẵn</dd>
               <dt class="col-sm-5">Thời hạn mượn</dt>
               <dd class="col-sm-7">14 ngày</dd>
             </dl>
             <h3 class="h5">Mô tả</h3>
-            <p>Những nguyên tắc giao tiếp và xây dựng quan hệ.</p>
-            <button class="btn btn-primary" type="button" data-bs-toggle="modal" data-bs-target="#borrowPreview">
+            <p><?= htmlspecialchars($book['description'] ?? 'Chưa cập nhật', ENT_QUOTES, 'UTF-8') ?></p>
+            <button class="btn btn-primary" type="button" data-bs-toggle="modal" data-bs-target="#borrowPreview"<?= $book['available'] <= 0 ? ' disabled' : '' ?>>
               <i class="bi bi-bookmark-plus me-1" aria-hidden="true"></i>Mượn sách
             </button>
           </div>
@@ -67,7 +89,11 @@ $modalMessage = 'Chức năng mượn sách chưa được kết nối với h�
 
     <section class="card shadow-sm p-4 mb-4">
       <h2 class="h4">Bình luận và đánh giá</h2>
-      <p><strong>9/10</strong> · 1 lượt đánh giá</p>
+      <?php if ($reviewCount > 0): ?>
+        <p><strong><?= number_format(array_sum(array_column($reviews, 'rating')) / $reviewCount, 1, ',', '.') ?>/10</strong> · <?= $reviewCount ?> lượt đánh giá</p>
+      <?php else: ?>
+        <p>Chưa có đánh giá.</p>
+      <?php endif; ?>
       <div class="row">
         <div class="col-lg-8">
           <form aria-describedby="review-preview">
@@ -89,12 +115,16 @@ $modalMessage = 'Chức năng mượn sách chưa được kết nối với h�
 
     <section class="card shadow-sm p-4">
       <h2 class="h4">Đánh giá của bạn đọc</h2>
-      <article class="border-top pt-3">
-        <p class="d-flex align-items-center gap-2 mb-1"><strong>Minh Anh</strong><span class="badge text-bg-primary">9/10</span></p>
-        <p class="small text-body-secondary mb-2"><time datetime="2026-12-13">13/12/2026</time></p>
-        <p class="mb-0">Sách dễ đọc, có nhiều ví dụ thực tế về giao tiếp.</p>
-      </article>
+      <?php foreach ($reviews as $review): ?>
+        <?php $date = new DateTimeImmutable($review['review_date']); ?>
+        <article class="border-top py-3">
+          <p class="d-flex align-items-center gap-2 mb-1"><strong><?= htmlspecialchars($review['reviewer_name'], ENT_QUOTES, 'UTF-8') ?></strong><span class="badge text-bg-primary"><?= (int) $review['rating'] ?>/10</span></p>
+          <p class="small text-body-secondary mb-2"><time datetime="<?= $date->format('Y-m-d') ?>"><?= $date->format('d/m/Y') ?></time></p>
+          <p class="mb-0"><?= htmlspecialchars($review['comment'], ENT_QUOTES, 'UTF-8') ?></p>
+        </article>
+      <?php endforeach; ?>
     </section>
+    <?php endif; ?>
   </main>
 
   <?php require __DIR__ . '/../app/components/footer.php'; ?>

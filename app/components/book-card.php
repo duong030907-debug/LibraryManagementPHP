@@ -1,10 +1,10 @@
 <?php
-// Expects $book: title, author, category, publisher, description, available, total.
+// Expects $book: id, title, author, category, publisher, description, available, total.
 $title = htmlspecialchars($book['title'], ENT_QUOTES, 'UTF-8');
 $author = htmlspecialchars($book['author'], ENT_QUOTES, 'UTF-8');
-$categoryName = htmlspecialchars($book['category'], ENT_QUOTES, 'UTF-8');
-$publisher = htmlspecialchars($book['publisher'], ENT_QUOTES, 'UTF-8');
-$description = htmlspecialchars($book['description'], ENT_QUOTES, 'UTF-8');
+$categoryName = htmlspecialchars($book['category'] ?? '', ENT_QUOTES, 'UTF-8');
+$publisher = htmlspecialchars($book['publisher'] ?? '', ENT_QUOTES, 'UTF-8');
+$description = htmlspecialchars($book['description'] ?? '', ENT_QUOTES, 'UTF-8');
 $availableCopies = (int) $book['available'];
 $totalCopies = (int) $book['total'];
 ?>
@@ -27,7 +27,10 @@ $totalCopies = (int) $book['total'];
       <p class="card-text small text-body-secondary mb-3"><?= $description ?></p>
       <div class="border-top pt-3 mt-auto d-flex flex-wrap align-items-center justify-content-between gap-2">
         <span class="small <?= $availableCopies > 0 ? 'text-success' : 'text-danger' ?>"><i class="bi bi-circle-fill me-1" aria-hidden="true"></i><?= $availableCopies > 0 ? "Còn $availableCopies/$totalCopies bản" : "Hết sách" ?></span>
-        <button class="btn btn-sm btn-outline-primary" type="button" data-bs-toggle="modal" data-bs-target="#<?= htmlspecialchars($modalId, ENT_QUOTES, 'UTF-8') ?>"<?= $availableCopies <= 0 ? ' disabled' : '' ?>><i class="bi bi-bookmark-plus me-1" aria-hidden="true"></i>Mượn sách</button>
+        <div class="d-flex flex-wrap gap-2">
+          <a class="btn btn-sm btn-outline-secondary" href="book/detail.php?id=<?= (int) $book['id'] ?>">Chi tiết</a>
+          <button class="btn btn-sm btn-outline-primary" type="button" data-bs-toggle="modal" data-bs-target="#<?= htmlspecialchars($modalId, ENT_QUOTES, 'UTF-8') ?>"<?= $availableCopies <= 0 ? ' disabled' : '' ?>><i class="bi bi-bookmark-plus me-1" aria-hidden="true"></i>Mượn sách</button>
+        </div>
       </div>
     </div>
   </div>
