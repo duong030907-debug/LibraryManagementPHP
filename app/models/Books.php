@@ -37,6 +37,50 @@ class Books extends Model
         return $this->allBookWithCategories($rows);
     }
 
+    public function count(string $query = '', int $categoryId = 0, bool $availableOnly = false): int
+    {
+        [$where, $params] = $this->catalogFilters($query, $categoryId, $availableOnly);
+        return (int) $this->execute('SELECT COUNT(*) AS total FROM books' . $where, $params)
+            ->get_result()->fetch_assoc()['total'];
+    }
+
+    public function pagination(int $page, int $perPage, string $query = '', int $categoryId = 0,
+        bool $availableOnly = false): array
+    {
+        $start = ($page - 1) * $perPage;
+        [$where, $params] = $this->catalogFilters($query, $categoryId, $availableOnly);
+        $rows = $this->execute(self::SELECT_BOOKS . ' JOIN (
+            SELECT books.id FROM books' . $where . ' ORDER BY books.id LIMIT ?, ?
+            ) AS page_books ON page_books.id = books.id ORDER BY books.id, categories.name, categories.id',
+            [...$params, $start, $perPage])
+            ->get_result()->fetch_all(MYSQLI_ASSOC);
+        return $this->allBookWithCategories($rows);
+    }
+
+    private function catalogFilters(string $query, int $categoryId, bool $availableOnly): array
+    {
+        $where = ' WHERE books.deleted_at IS NULL';
+        $params = [];
+        if ($query !== '') {
+            $pattern = '%' . strtr($query, ['!' => '!!', '%' => '!%', '_' => '!_']) . '%';
+            $where .= " AND (books.title LIKE ? ESCAPE '!' OR books.author LIKE ? ESCAPE '!'
+                OR EXISTS (SELECT 1 FROM book_categories AS bc
+                    JOIN categories AS c ON c.id = bc.category_id AND c.deleted_at IS NULL
+                    WHERE bc.book_id = books.id AND c.name LIKE ? ESCAPE '!'))";
+            $params = [$pattern, $pattern, $pattern];
+        }
+        if ($categoryId > 0) {
+            $where .= ' AND EXISTS (SELECT 1 FROM book_categories AS bc
+                JOIN categories AS c ON c.id = bc.category_id AND c.deleted_at IS NULL
+                WHERE bc.book_id = books.id AND c.id = ?)';
+            $params[] = $categoryId;
+        }
+        if ($availableOnly) {
+            $where .= ' AND books.available_copies > 0';
+        }
+        return [$where, $params];
+    }
+
     public function find($id): ?array
     {
         $statement = self::$connection->prepare(

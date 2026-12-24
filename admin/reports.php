@@ -22,7 +22,23 @@ $days = (int) $start->format('t');
 require __DIR__ . '/../app/components/admin-start.php';
 ?>
 <div class="row row-cols-1 row-cols-sm-2 row-cols-xxl-4 g-3 mb-4">
-  <?php foreach ([['journal-check', 'Lượt mượn trong tháng', array_sum($weeks)], ['arrow-return-left', 'Lượt trả trong tháng', $loans['returned']], ['clock-history', 'Phiếu quá hạn', $loans['overdue']], ['cash-coin', 'Tiền phạt đã thu', number_format((float) $loans['paid'], 0, ',', '.') . ' ₫']] as [$statIcon, $statLabel, $statValue]) require __DIR__ . '/../app/components/admin-stat-card.php'; ?>
+  <?php foreach ([
+      ['journal-check', 'Lượt mượn trong tháng', array_sum($weeks)],
+      ['arrow-return-left', 'Lượt trả trong tháng', $loans['returned']],
+      ['clock-history', 'Phiếu quá hạn', $loans['overdue']],
+      ['cash-coin', 'Tiền phạt đã thu', number_format((float) $loans['paid'], 0, ',', '.') . ' ₫'],
+  ] as [$statIcon, $statLabel, $statValue]): ?>
+    <div class="col">
+      <div class="card h-100 shadow-sm">
+        <div class="card-body">
+          <div class="d-flex align-items-center gap-3">
+            <span class="bg-primary-subtle text-primary rounded-3 p-3"><i class="bi bi-<?= $statIcon ?> fs-5" aria-hidden="true"></i></span>
+            <div><div class="small text-body-secondary mb-1"><?= $statLabel ?></div><strong class="fs-3"><?= $statValue ?></strong></div>
+          </div>
+        </div>
+      </div>
+    </div>
+  <?php endforeach; ?>
 </div>
 <section class="card shadow-sm mb-4">
   <div class="card-body">

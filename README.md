@@ -36,7 +36,7 @@ The UI uses Bootstrap 5.3.8 and Bootstrap Icons, with a small color-only stylesh
 - `app/components/head.php`: metadata, Bootstrap CSS, icons, and the color stylesheet; set `$pageTitle` and `$basePath` when needed.
 - `app/components/navbar.php`: navigation; set `$activePage` to `'books'` or `'documents'` and `$basePath` to `''` for root pages or `'../'` for pages one folder deep.
 - `app/components/breadcrumb.php`: home link and current page; set `$breadcrumbTitle` and `$basePath`.
-- `app/components/book-card.php`: render a catalog row from `Books::all()` with links to details and the borrow form.
+- `index.php`: renders paginated catalog cards with links to details and the borrow form.
 - `app/components/footer.php`: shared site footer for public and admin pages.
 - `app/components/bootstrap-scripts.php`: shared Bootstrap JS bundle.
 
@@ -190,6 +190,6 @@ and its current JSP admin views.
 
 Shared admin templates in `app/components/`: `admin-start.php`, `admin-end.php`,
 `admin-sidebar.php`, `admin-search.php`, `admin-form.php`, `admin-field.php`,
-`admin-action.php`, `admin-stat-card.php` and `admin-code-modal.php`.
+`admin-action.php` and `admin-code-modal.php`.
 Librarians and administrators can manage library records. Only administrators
 can change accounts and permanently delete books from the trash.

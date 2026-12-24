@@ -1,34 +1,7 @@
 const books = document.getElementById("books");
-const groups = [...books.querySelectorAll("[data-book-group]")];
 const cards = [...books.querySelectorAll("[data-book]")];
-const search = document.getElementById("search");
-const category = document.getElementById("category");
-const available = document.getElementById("available");
 const gridBtn = document.getElementById("gridBtn");
 const listBtn = document.getElementById("listBtn");
-
-const normalize = text => text.normalize("NFD").replace(/[\u0300-\u036f]/g, "").replace(/đ/g, "d").replace(/Đ/g, "D").toLowerCase();
-
-function filterBooks() {
-  const query = normalize(search.value.trim());
-  const matchingBooks = new Set();
-  for (const group of groups) {
-    const matchesCategory = !category.value || group.dataset.bookGroup === category.value;
-    let hasMatches = false;
-    for (const card of group.querySelectorAll("[data-book]")) {
-      const matches = matchesCategory && normalize(card.dataset.search).includes(query)
-        && (!available.checked || Number(card.dataset.available) > 0);
-      card.classList.toggle("d-none", !matches);
-      if (matches) {
-        matchingBooks.add(card.dataset.book);
-        hasMatches = true;
-      }
-    }
-    group.classList.toggle("d-none", !hasMatches);
-  }
-  document.getElementById("count").textContent = matchingBooks.size + " cuốn sách";
-  document.getElementById("empty").classList.toggle("d-none", matchingBooks.size !== 0);
-}
 
 function setView(list) {
   for (const grid of books.querySelectorAll("[data-book-grid]")) {
@@ -57,10 +30,5 @@ function setView(list) {
   }
 }
 
-search.addEventListener("input", filterBooks);
-category.addEventListener("change", filterBooks);
-available.addEventListener("change", filterBooks);
 gridBtn.addEventListener("click", () => setView(false));
 listBtn.addEventListener("click", () => setView(true));
-
-filterBooks();

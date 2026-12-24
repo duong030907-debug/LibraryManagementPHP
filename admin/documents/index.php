@@ -12,14 +12,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST') {
     if (!$model->delete((int) authPost('id'))) {
         showError(404, $basePath, $currentUser);
     }
-    adminNotice('Đã xóa tài liệu.');
+    adminNotice('Đã chuyển tài liệu vào thùng rác.');
 }
 $query = queryText('q');
 $documents = $model->search($query, '');
 require __DIR__ . '/../../app/components/admin-start.php';
 ?>
 <div class="d-flex flex-wrap align-items-center justify-content-between gap-2 mb-3">
-  <h2 class="h5 mb-0">Tài liệu đã đăng</h2><a class="btn btn-primary" href="form.php"><i class="bi bi-cloud-upload me-1"></i>Upload tài liệu</a>
+  <h2 class="h5 mb-0">Tài liệu đã đăng</h2>
+  <div><a class="btn btn-outline-secondary" href="trash.php">Thùng rác</a> <a class="btn btn-primary" href="form.php"><i class="bi bi-cloud-upload me-1"></i>Upload tài liệu</a></div>
 </div>
 <?php $searchPlaceholder = 'Tiêu đề, tác giả, tên tệp hoặc mã tài liệu';
 require __DIR__ . '/../../app/components/admin-search.php'; ?>

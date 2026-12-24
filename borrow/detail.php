@@ -45,11 +45,22 @@ require __DIR__ . '/../app/components/page-start.php';
 </div>
 <?php if ($notice && $pickupDate && $loan['pickup_code']): ?>
   <?php
-  $modalId = 'borrowSuccess';
-  $modalTitle = $notice;
   $modalMessage = "Mã lấy sách: #{$loan['pickup_code']}. Lấy sách từ 07:00–11:30 hoặc 13:00–17:00 ngày $pickupDate.";
-  require __DIR__ . '/../app/components/message.php';
   ?>
+  <div class="modal fade" id="borrowSuccess" tabindex="-1" aria-labelledby="borrowSuccessTitle" aria-hidden="true">
+    <div class="modal-dialog modal-dialog-centered">
+      <div class="modal-content">
+        <div class="modal-header">
+          <h2 id="borrowSuccessTitle" class="modal-title fs-5"><?= e($notice) ?></h2>
+          <button class="btn-close" type="button" data-bs-dismiss="modal" aria-label="Đóng"></button>
+        </div>
+        <div class="modal-body"><?= e($modalMessage) ?></div>
+        <div class="modal-footer">
+          <button class="btn btn-primary" type="button" data-bs-dismiss="modal">Đã hiểu</button>
+        </div>
+      </div>
+    </div>
+  </div>
   <script>
     document.addEventListener('DOMContentLoaded', () => {
       if (window.bootstrap) {

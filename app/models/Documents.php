@@ -128,4 +128,16 @@ class Documents extends Model
         $statement->execute();
         return $statement->affected_rows === 1;
     }
+
+    public function trash(): array
+    {
+        return $this->execute('SELECT id, title, author, file_name, deleted_at FROM digital_documents
+            WHERE deleted_at IS NOT NULL ORDER BY deleted_at DESC, id DESC')->get_result()->fetch_all(MYSQLI_ASSOC);
+    }
+
+    public function restore(int $id): bool
+    {
+        return $this->execute('UPDATE digital_documents SET deleted_at = NULL
+            WHERE id = ? AND deleted_at IS NOT NULL', [$id])->affected_rows === 1;
+    }
 }
